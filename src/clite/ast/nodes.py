@@ -8,6 +8,10 @@ nó (Tucker e Noonan §2.5.1): só o que a semântica consome sobe para a árvor
 Todo nó carrega ``line``/``column`` (1-based) para os relatórios de erro; o
 padrão ``0`` significa "não informado", permitindo construir árvores sem
 posição (ex.: testes e construção programática).
+
+Sequências de nós (``Block.commands``, ``Program.declarations`` e
+``Program.commands``) são ``tuple``: com ``list`` o nó seria só raso-imutável
+(``append`` por fora alteraria a árvore) e não seria hasheável.
 """
 
 from __future__ import annotations
@@ -138,7 +142,7 @@ class Skip:
 class Block:
     """Sequência de comandos; não cria escopo (D-06)."""
 
-    commands: list[Command]
+    commands: tuple[Command, ...]
     line: int = 0
     column: int = 0
 
@@ -178,8 +182,8 @@ class While:
 class Program:
     """Programa completo: declarações seguidas dos comandos de ``main``."""
 
-    declarations: list[Declaration]
-    commands: list[Command]
+    declarations: tuple[Declaration, ...]
+    commands: tuple[Command, ...]
     line: int = 0
     column: int = 0
 

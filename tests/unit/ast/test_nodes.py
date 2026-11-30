@@ -33,11 +33,11 @@ def _issue_example_tree() -> nodes.Assign:
 def _all_core_nodes() -> list[object]:
     """Um espécime de cada nó de ``docs/01`` §6 (17 classes)."""
     return [
-        nodes.Program(declarations=[], commands=[nodes.Skip()]),
+        nodes.Program(declarations=(), commands=(nodes.Skip(),)),
         nodes.VarDecl(name="x", type="int"),
         nodes.ArrayDecl(name="v", type="int", size=SAMPLE_SIZE),
         nodes.Skip(),
-        nodes.Block(commands=[nodes.Skip()]),
+        nodes.Block(commands=(nodes.Skip(),)),
         nodes.Assign(target=nodes.VarRef(name="x"), source=nodes.IntLiteral(value=1)),
         nodes.If(test=nodes.BoolLiteral(value=True), then=nodes.Skip()),
         nodes.If(
@@ -114,3 +114,18 @@ def test_explicit_position_is_preserved() -> None:
     node = nodes.VarRef(name="x", line=SAMPLE_LINE, column=SAMPLE_COLUMN)
     assert node.line == SAMPLE_LINE
     assert node.column == SAMPLE_COLUMN
+
+
+def test_sequence_fields_are_immutable_tuples() -> None:
+    """Imutabilidade profunda: sequências de nós são tuplas, não listas (D-02)."""
+    program = nodes.Program(declarations=(), commands=(nodes.Skip(),))
+    block = nodes.Block(commands=(nodes.Skip(),))
+    assert isinstance(program.declarations, tuple)
+    assert isinstance(program.commands, tuple)
+    assert isinstance(block.commands, tuple)
+
+
+@pytest.mark.parametrize("node", _ALL_NODES, ids=_NODE_IDS)
+def test_every_core_node_is_hashable(node: nodes.Assign) -> None:
+    """Nós imutáveis são hasheáveis, podendo ser chave de dicionário ou conjunto."""
+    assert isinstance(hash(node), int)
