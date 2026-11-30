@@ -16,17 +16,27 @@
 # =========================================================== #
 
 from clite.ast.nodes import (
+    ArrayDecl,
     ArrayRef,
+    Assign,
     Binary,
+    Block,
     BoolLiteral,
     CharLiteral,
     CliteType,
+    Command,
     Convert,
+    Declaration,
     Expression,
     FloatLiteral,
+    If,
     IntLiteral,
+    Program,
+    Skip,
     Unary,
+    VarDecl,
     VarRef,
+    While,
 )
 from clite.lexer.lexer import Lexer
 from clite.lexer.tags import Tag
@@ -407,3 +417,352 @@ class Parser:
             return expression
 
         raise ParserError(token, f"expressao inesperada: {token.lexeme!r}")
+
+    # ================================================= #
+    # Ticket 011 - Parser de programa
+    # parse_program() --> Reconhece a estrutura completa de um programa CLite.
+    # EOF --> End Of File, indica o fim do arquivo.
+    # Program --> No da AST que armazena declaracoes
+    # e comandos do programa.
+    # ================================================= #
+    def parse_commands(self) -> list[Command]:
+        commands: list[Command] = []
+
+        while self.current.tag not in {Tag.RBRACE, Tag.EOF}:
+            commands.append(self.parse_command())
+
+        return commands
+
+    # ================================================= #
+    # parse_program() --> Reconhece a estrutura completa de um programa CLite.
+    #
+    # ================================================= #
+    def parse_program(self) -> Program:
+        # ================================================= #
+        # parse_declarations() --> Reconhece as declaracoes.
+        # parse_commands() --> Reconhece os comandos.
+        # ================================================= #
+        # Essas duas etapas constroem as listas utilizadas
+        # para formar o no Program da AST.
+        # ================================================= #
+        inicio = self.expect(Tag.INT)
+        # ================================================= #
+        # expect() --> Verifica se o proximo token corresponde
+        # ao esperado pela gramatica CLite.
+        # Se encontrar outro token, gera ParserError.
+        # ================================================= #
+        self.expect(Tag.MAIN)
+        self.expect(Tag.LPAREN)
+        self.expect(Tag.RPAREN)
+        self.expect(Tag.LBRACE)
+
+        declarations = self.parse_declarations()
+        commands = self.parse_commands()
+
+        self.expect(Tag.RBRACE)
+        self.expect(Tag.EOF)
+
+        return Program(
+            declarations=declarations,
+            commands=commands,
+            line=inicio.line,
+            column=inicio.column,
+        )
+
+    # ================================================= #
+    # Ticket 011 - Declaracoes de variaveis e arrays
+    # parse_declarations() --> Reconhece zero ou mais
+    # declaracoes existentes no inicio do programa.
+    # ================================================= #
+    # declarations --> Lista que armazena os nos
+    # VarDecl e ArrayDecl.
+    # ================================================= #
+    # while --> Continua enquanto o token atual
+    # representar um tipo primitivo valido.
+    # ================================================= #
+    # extend() --> Adiciona todos os elementos
+    # retornados por parse_declaration() na lista.
+    # ================================================= #
+    def parse_declarations(self) -> list[Declaration]:
+        declarations: list[Declaration] = []
+
+        while self.current.tag in CONVERSION_TYPES:
+            declarations.extend(self.parse_declaration())
+
+        return declarations
+
+    # ================================================= #
+    # parse_declaration() --> Reconhece uma declaracao
+    # completa, incluindo seu tipo e identificadores.
+    # ================================================= #
+    # Exemplo: int a, b[3];
+    # ================================================= #
+    # type_token --> Guarda o token que representa o tipo.
+    # variable_type --> Obtém o tipo correspondente
+    # utilizando o dicionario CONVERSION_TYPES.
+    # ================================================= #
+    # Declaration --> Permite representar tanto
+    # VarDecl quanto ArrayDecl.
+    # ================================================= #
+    def parse_declaration(self) -> list[Declaration]:
+        type_token = self.advance()
+        variable_type = CONVERSION_TYPES[type_token.tag]
+
+        declarations: list[Declaration] = []
+        declaration: Declaration
+        # ================================================= #
+        # while True --> Permite reconhecer varios
+        # identificadores na mesma declaracao.
+        # ================================================= #
+        # Exemplo: int a, b, c;
+        # ================================================= #
+        # O loop termina quando nao encontra
+        # outra virgula separando identificadores.
+        # ================================================= #
+        while True:
+            name_token = self.expect(Tag.IDENT)
+            # ================================================= #
+            # Tag.LBRACKET --> Identifica o colchete [.
+            # ================================================= #
+            # Se encontrar [, o identificador representa
+            # uma declaracao de array.
+            # ================================================= #
+            # Tag.INT_LITERAL --> Exige um numero inteiro
+            # literal para determinar o tamanho do array.
+            # ================================================= #
+            # Tag.RBRACKET --> Exige o fechamento ].
+            # ================================================= #
+            if self.current.tag == Tag.LBRACKET:
+                self.advance()
+
+                size_token = self.expect(Tag.INT_LITERAL)
+                self.expect(Tag.RBRACKET)
+
+                declaration = ArrayDecl(
+                    name=name_token.lexeme,
+                    type=variable_type,
+                    size=int(size_token.lexeme),
+                    line=name_token.line,
+                    column=name_token.column,
+                )
+            # ================================================= #
+            # else --> Se nao existir um colchete,
+            # o identificador representa uma variavel simples.
+            # ================================================= #
+            # VarDecl --> Cria um no da AST contendo
+            # o nome, tipo, linha e coluna da variavel.
+            # ================================================= #
+            else:
+                declaration = VarDecl(
+                    name=name_token.lexeme,
+                    type=variable_type,
+                    line=name_token.line,
+                    column=name_token.column,
+                )
+
+            declarations.append(declaration)
+
+            if self.current.tag != Tag.COMMA:
+                break
+
+            self.advance()
+
+        self.expect(Tag.SEMICOLON)
+
+        return declarations
+
+    # ================================================= #
+    # parse_command() --> Identifica qual tipo de comando
+    # deve ser reconhecido pelo parser.
+    # ================================================= #
+    # O parser utiliza o token atual para escolher
+    # qual metodo sera executado.
+    # ================================================= #
+    # SEMICOLON --> Comando vazio, representado por Skip.
+    # LBRACE --> Inicio de um bloco de comandos.
+    # IDENT --> Inicio de uma atribuicao.
+    # IF_STATEMENT --> Estrutura condicional if.
+    # WHILE --> Estrutura de repeticao while.
+    # ================================================= #
+    # Se nenhum caso for reconhecido, gera ParserError.
+    # ================================================= #
+    def parse_command(self) -> Command:
+        if self.current.tag == Tag.SEMICOLON:
+            token = self.advance()
+            return Skip(line=token.line, column=token.column)
+
+        if self.current.tag == Tag.LBRACE:
+            return self.parse_block()
+
+        if self.current.tag == Tag.IDENT:
+            return self.parse_assignment()
+
+        if self.current.tag == Tag.IF_STATEMENT:
+            return self.parse_if()
+
+        if self.current.tag == Tag.WHILE:
+            return self.parse_while()
+
+        raise ParserError(self.current, "comando inesperado")
+
+    # ================================================= #
+    # parse_block() --> Reconhece um bloco de comandos.
+    # ================================================= #
+    # LBRACE --> Exige a chave de abertura {.
+    # parse_commands() --> Reconhece os comandos internos.
+    # RBRACE --> Exige a chave de fechamento }.
+    # ================================================= #
+    # Block --> Cria um no da AST contendo os comandos.
+    # ================================================= #
+    # O bloco termina com } e nao exige ponto e virgula.
+    # ================================================= #
+
+    def parse_block(self) -> Block:
+        inicio = self.expect(Tag.LBRACE)
+        commands = self.parse_commands()
+        self.expect(Tag.RBRACE)
+
+        return Block(
+            commands=commands,
+            line=inicio.line,
+            column=inicio.column,
+        )
+
+    # ================================================= #
+    # parse_assignment() --> Reconhece uma atribuicao.
+    # ================================================= #
+    # IDENT --> Identificador que recebe o valor.
+    # target --> Alvo da atribuicao.
+    # ================================================= #
+    # VarRef --> Referencia uma variavel simples.
+    # ArrayRef --> Referencia um elemento de array.
+    # ================================================= #
+    # ASSIGN --> Exige o operador de atribuicao =.
+    # source --> Expressao atribuida ao identificador.
+    # ================================================= #
+
+    def parse_assignment(self) -> Assign:
+        token = self.expect(Tag.IDENT)
+
+        target: VarRef | ArrayRef = VarRef(
+            name=token.lexeme,
+            line=token.line,
+            column=token.column,
+        )
+        # ================================================= #
+        # Se encontrar [, o alvo representa um elemento
+        # de array, e nao uma variavel simples.
+        # ================================================= #
+        # parse_expression() --> Reconhece a expressao
+        # utilizada como indice do array.
+        # ================================================= #
+        # Exemplo: v[i + 1] = 10;
+        # ================================================= #
+
+        if self.current.tag == Tag.LBRACKET:
+            self.advance()
+            index = self.parse_expression()
+            self.expect(Tag.RBRACKET)
+
+            target = ArrayRef(
+                name=token.lexeme,
+                index=index,
+                line=token.line,
+                column=token.column,
+            )
+
+        self.expect(Tag.ASSIGN)
+        source = self.parse_expression()
+        self.expect(Tag.SEMICOLON)
+        # ================================================= #
+        # expect(Tag.ASSIGN) --> Exige o operador =.
+        # parse_expression() --> Reconhece o valor atribuido.
+        # expect(Tag.SEMICOLON) --> Exige o ponto e virgula.
+        # ================================================= #
+        # Assign --> Cria o no de atribuicao na AST.
+        # ================================================= #
+
+        return Assign(
+            target=target,
+            source=source,
+            line=token.line,
+            column=token.column,
+        )
+
+    # ================================================= #
+    # parse_if() --> Reconhece estruturas condicionais.
+    # ================================================= #
+    # IF_STATEMENT --> Identifica a palavra reservada if.
+    # test --> Expressao utilizada como condicao.
+    # then --> Comando executado no ramo verdadeiro.
+    # else_branch --> Comando opcional do ramo alternativo.
+    # ================================================= #
+
+    def parse_if(self) -> If:
+        inicio = self.expect(Tag.IF_STATEMENT)
+
+        self.expect(Tag.LPAREN)
+        test = self.parse_expression()
+        self.expect(Tag.RPAREN)
+        # ================================================= #
+        # parse_command() --> Reconhece o comando executado
+        # quando a condicao do if for verdadeira.
+        # ================================================= #
+        # Esse comando pode ser uma atribuicao,
+        # um bloco ou ate mesmo outro if.
+        # ================================================= #
+        then = self.parse_command()
+
+        else_branch: Command | None = None
+        # ================================================= #
+        # Problema do else pendente (dangling else).
+        # ================================================= #
+        # O else deve pertencer ao if mais interno
+        # que ainda nao possui um ramo else.
+        # ================================================= #
+        # Como parse_command() reconhece completamente
+        # um if interno antes de retornar, o else interno
+        # sera consumido por esse if.
+        # ================================================= #
+        # Isso evita associar o else ao if externo
+        # de maneira incorreta.
+        # ================================================= #
+        if self.current.tag == Tag.ELSE:
+            self.advance()
+            else_branch = self.parse_command()
+
+        return If(
+            test=test,
+            then=then,
+            else_branch=else_branch,
+            line=inicio.line,
+            column=inicio.column,
+        )
+
+    # ================================================= #
+    # parse_while() --> Reconhece estruturas de repeticao.
+    # ================================================= #
+    # WHILE --> Identifica a palavra reservada while.
+    # test --> Expressao utilizada como condicao.
+    # body --> Comando que representa o corpo do laco.
+    # ================================================= #
+    # O corpo pode ser um unico comando ou um bloco.
+    # ================================================= #
+    # While --> Cria o no correspondente na AST.
+    # ================================================= #
+
+    def parse_while(self) -> While:
+        inicio = self.expect(Tag.WHILE)
+
+        self.expect(Tag.LPAREN)
+        test = self.parse_expression()
+        self.expect(Tag.RPAREN)
+
+        body = self.parse_command()
+
+        return While(
+            test=test,
+            body=body,
+            line=inicio.line,
+            column=inicio.column,
+        )
