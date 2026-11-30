@@ -445,7 +445,7 @@ class Parser:
         # Essas duas etapas constroem as listas utilizadas
         # para formar o no Program da AST.
         # ================================================= #
-        inicio = self.expect(Tag.INT)
+        start_token = self.expect(Tag.INT)
         # ================================================= #
         # expect() --> Verifica se o proximo token corresponde
         # ao esperado pela gramatica CLite.
@@ -463,10 +463,10 @@ class Parser:
         self.expect(Tag.EOF)
 
         return Program(
-            declarations=declarations,
-            commands=commands,
-            line=inicio.line,
-            column=inicio.column,
+            declarations=tuple(declarations),
+            commands=tuple(commands),
+            line=start_token.line,
+            column=start_token.column,
         )
 
     # ================================================= #
@@ -618,14 +618,14 @@ class Parser:
     # ================================================= #
 
     def parse_block(self) -> Block:
-        inicio = self.expect(Tag.LBRACE)
+        start_token = self.expect(Tag.LBRACE)
         commands = self.parse_commands()
         self.expect(Tag.RBRACE)
 
         return Block(
-            commands=commands,
-            line=inicio.line,
-            column=inicio.column,
+            commands=tuple(commands),
+            line=start_token.line,
+            column=start_token.column,
         )
 
     # ================================================= #
@@ -699,7 +699,7 @@ class Parser:
     # ================================================= #
 
     def parse_if(self) -> If:
-        inicio = self.expect(Tag.IF_STATEMENT)
+        start_token = self.expect(Tag.IF_STATEMENT)
 
         self.expect(Tag.LPAREN)
         test = self.parse_expression()
@@ -735,8 +735,8 @@ class Parser:
             test=test,
             then=then,
             else_branch=else_branch,
-            line=inicio.line,
-            column=inicio.column,
+            line=start_token.line,
+            column=start_token.column,
         )
 
     # ================================================= #
@@ -752,7 +752,7 @@ class Parser:
     # ================================================= #
 
     def parse_while(self) -> While:
-        inicio = self.expect(Tag.WHILE)
+        start_token = self.expect(Tag.WHILE)
 
         self.expect(Tag.LPAREN)
         test = self.parse_expression()
@@ -763,6 +763,6 @@ class Parser:
         return While(
             test=test,
             body=body,
-            line=inicio.line,
-            column=inicio.column,
+            line=start_token.line,
+            column=start_token.column,
         )

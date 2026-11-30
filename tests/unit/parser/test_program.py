@@ -30,8 +30,8 @@ def test_programa_minimo() -> None:
     program = Parser("int main() {}").parse_program()
 
     assert isinstance(program, Program)
-    assert program.declarations == []
-    assert program.commands == []
+    assert program.declarations == ()
+    assert program.commands == ()
 
 
 # ================================================= #
@@ -213,3 +213,62 @@ def test_programas_invalidos(source: str) -> None:
         Parser(source).parse_program()
 
     assert error.value.code == "E2001"
+
+
+def test_sequencias_do_programa_sao_tuplas() -> None:
+    program = Parser("int main() { int a; a = 1; { ; } }").parse_program()
+    block = program.commands[1]
+
+    assert isinstance(program.declarations, tuple)
+    assert isinstance(program.commands, tuple)
+    assert isinstance(block, Block)
+    assert isinstance(block.commands, tuple)
+    assert isinstance(hash(program), int)
+
+
+# ================================================= #
+# Programas de exemplo de docs/01 secao 3.1
+# ================================================= #
+
+EXEMPLO_LACO_E_ARRAY = """
+int main() {
+    int i, j;
+    float x;
+    int v[10];
+    i = 0;
+    while (i < 10) {
+        v[i] = i * 2;
+        i = i + 1;
+    }
+    if (v[3] == 6) j = 1; else j = 0;
+    x = float(j) / 2.0;
+}
+"""
+
+EXEMPLO_DECLARACAO_MISTA = """
+int main() {
+    int a, b[3];
+    bool ok;
+    a = 1; b[0] = a + 1;
+    ok = (a < b[0]) && !(a == b[0]);
+}
+"""
+
+DECLARACOES_LACO_E_ARRAY = 4
+COMANDOS_LACO_E_ARRAY = 4
+DECLARACOES_DECLARACAO_MISTA = 3
+COMANDOS_DECLARACAO_MISTA = 3
+
+
+@pytest.mark.parametrize(
+    ("source", "declarations", "commands"),
+    [
+        (EXEMPLO_LACO_E_ARRAY, DECLARACOES_LACO_E_ARRAY, COMANDOS_LACO_E_ARRAY),
+        (EXEMPLO_DECLARACAO_MISTA, DECLARACOES_DECLARACAO_MISTA, COMANDOS_DECLARACAO_MISTA),
+    ],
+)
+def test_exemplos_da_documentacao(source: str, declarations: int, commands: int) -> None:
+    program = Parser(source).parse_program()
+
+    assert len(program.declarations) == declarations
+    assert len(program.commands) == commands
