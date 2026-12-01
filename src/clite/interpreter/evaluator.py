@@ -20,12 +20,14 @@ from clite.values import (
     IntValue,
     State,
     Undef,
+    type_of,
 )
 
 # Códigos E4xxx desta fatia (docs/06 §4; formato em D-12).
 ERROR_CODE_UNDEFINED = "E4001"
 ERROR_CODE_DIVISION_BY_ZERO = "E4002"
 ERROR_CODE_UNSUPPORTED = "E9000"
+ARRAY_UNSUPPORTED_MESSAGE = "arrays ainda não são executados (ticket 018)"
 
 # Folhas constantes da AST: viram o valor tipado correspondente.
 Literal = nodes.IntLiteral | nodes.FloatLiteral | nodes.BoolLiteral | nodes.CharLiteral
@@ -86,6 +88,51 @@ class RuntimeCliteError(Exception):
 class Evaluator:
     """Visitante de expressões: devolve ``M(e, sigma)`` sem alterar estado nem AST."""
 
+    def run(self, program: nodes.Program) -> State:
+        """Executa o programa a partir do estado inicial e devolve o estado final."""
+        state = State.initial(program.declarations)
+        for command in program.commands:
+            self.execute(command, state)
+        return state
+
+    def execute(self, command: nodes.Command, state: State) -> None:
+        """``M(c, sigma)``: aplica o comando ao estado (alterado só via ``State.set``)."""
+        match command:
+            case nodes.Skip():
+                return
+            case nodes.Block():
+                for child in command.commands:
+                    self.execute(child, state)
+            case nodes.Assign():
+                self._assign(command, state)
+            case nodes.If():
+                self._if(command, state)
+            case nodes.While():
+                # Livro: M(while b s, sigma) = M(while b s, M(s, sigma)) se b; senão sigma.
+                # A recursão é de cauda: o laço Python dá o mesmo estado sem limite de pilha.
+                while self._holds(command.test, state):
+                    self.execute(command.body, state)
+            case _:
+                assert_never(command)
+
+    def _if(self, node: nodes.If, state: State) -> None:
+        if self._holds(node.test, state):
+            self.execute(node.then, state)
+        elif node.else_branch is not None:
+            self.execute(node.else_branch, state)
+
+    def _holds(self, test: nodes.Expression, state: State) -> bool:
+        """Valor da condição; o checker garante que ela é ``bool`` (E3005)."""
+        return bool(self.evaluate(test, state).value)
+
+    def _assign(self, node: nodes.Assign, state: State) -> None:
+        """Avalia a fonte antes de gravar: se ela falha, o alvo não muda."""
+        if isinstance(node.target, nodes.ArrayRef):
+            raise _error(node.target, ARRAY_UNSUPPORTED_MESSAGE)
+        value = self.evaluate(node.source, state)
+        name = node.target.name
+        state.set(name, _widen(value, type_of(state.get(name))))
+
     def evaluate(self, expression: nodes.Expression, state: State) -> DefinedValue:
         """Valor da expressão no estado; lança ``RuntimeCliteError`` no primeiro erro."""
         if isinstance(expression, LITERAL_NODES):
@@ -94,7 +141,7 @@ class Evaluator:
             case nodes.VarRef():
                 return self._variable(expression, state)
             case nodes.ArrayRef():
-                raise _error(expression, "arrays ainda não são executados (ticket 018)")
+                raise _error(expression, ARRAY_UNSUPPORTED_MESSAGE)
             case nodes.Binary():
                 return self._binary(expression, state)
             case nodes.Unary():
@@ -177,6 +224,16 @@ def _literal(node: Literal) -> DefinedValue:
             return CharValue(value)
         case _:
             assert_never(node)
+
+
+def _widen(value: DefinedValue, target: nodes.CliteType) -> DefinedValue:
+    """Alargamento da atribuição (D-19): ``float ← int`` e ``int ← char``."""
+    match target, value:
+        case "float", IntValue(value=number):
+            return FloatValue(float(number))
+        case "int", CharValue(value=character):
+            return IntValue(ord(character))
+    return value
 
 
 def _error(
