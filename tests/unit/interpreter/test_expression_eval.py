@@ -12,7 +12,16 @@ import pytest
 from clite.ast import nodes
 from clite.interpreter.evaluator import Evaluator, RuntimeCliteError
 from clite.parser.parser import Parser
-from clite.values import BoolValue, CharValue, DefinedValue, FloatValue, IntValue, State, Undef
+from clite.values import (
+    ArrayValue,
+    BoolValue,
+    CharValue,
+    DefinedValue,
+    FloatValue,
+    IntValue,
+    State,
+    Undef,
+)
 
 # Valores de amostra: constantes nomeadas (regra de números mágicos).
 SAMPLE_INT = 5
@@ -79,11 +88,15 @@ def test_initial_state_when_variables_declared() -> None:
     assert estado.get("f") == Undef("float")
 
 
-def test_initial_state_ignores_arrays_until_ticket_018() -> None:
-    """``ArrayDecl`` fica fora do estado até o ticket 018."""
+def test_initial_state_includes_arrays_with_undef() -> None:
+    """``ArrayDecl`` entra no estado com posições ``undef`` (ticket 018)."""
     estado = State.initial(_declarations())
 
-    assert "v" not in estado.snapshot()
+    array = estado.get("v")
+
+    assert isinstance(array, ArrayValue)
+    assert array.size == ARRAY_SIZE
+    assert array.elements == (Undef("int"),) * ARRAY_SIZE
 
 
 def test_set_then_get_returns_new_value() -> None:
@@ -222,12 +235,12 @@ def test_division_by_zero_raises_e4002_at_operator(source: str, column: int) -> 
     assert (erro.value.code, erro.value.line, erro.value.column) == ("E4002", FIRST_LINE, column)
 
 
-def test_array_reference_is_not_supported_yet() -> None:
-    """Arrays só são executados no ticket 018."""
+def test_array_reference_when_element_undef_is_e4001() -> None:
+    """Ler posição ``undef`` é ``E4001``; arrays são executados no ticket 018."""
     with pytest.raises(RuntimeCliteError) as erro:
-        _evaluate("v[0]")
+        _evaluate("v[0]", State.initial(_declarations()))
 
-    assert erro.value.code == "E9000"
+    assert erro.value.code == "E4001"
 
 
 @pytest.mark.parametrize(

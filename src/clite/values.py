@@ -43,8 +43,27 @@ class Undef:
     type: nodes.CliteType
 
 
+@dataclass(frozen=True)
+class ArrayValue:
+    """Array de tamanho fixo: tipo dos elementos e posições imutáveis."""
+
+    element_type: nodes.CliteType
+    elements: tuple[Value, ...]
+
+    @property
+    def size(self) -> int:
+        """Número de posições do array (D-11: tamanho fixo)."""
+        return len(self.elements)
+
+    def with_element(self, index: int, value: Value) -> ArrayValue:
+        """Novo array com a posição trocada; a faixa é validada pelo avaliador."""
+        elements = list(self.elements)
+        elements[index] = value
+        return ArrayValue(self.element_type, tuple(elements))
+
+
 DefinedValue = IntValue | FloatValue | BoolValue | CharValue
-Value = DefinedValue | Undef
+Value = DefinedValue | Undef | ArrayValue
 
 
 class State:
@@ -55,14 +74,8 @@ class State:
 
     @classmethod
     def initial(cls, declarations: Iterable[nodes.Declaration]) -> State:
-        """Estado inicial: ``undef`` do tipo de cada variável; arrays só no ticket 018."""
-        return cls(
-            {
-                declaration.name: Undef(declaration.type)
-                for declaration in declarations
-                if isinstance(declaration, nodes.VarDecl)
-            }
-        )
+        """Estado inicial: cada variável vira ``undef`` ou um array de posições ``undef``."""
+        return cls({declaration.name: _initial_value(declaration) for declaration in declarations})
 
     def get(self, name: str) -> Value:
         """Valor atual de ``name``; o checker garante que o nome existe."""
@@ -77,6 +90,16 @@ class State:
         return dict(self._bindings)
 
 
+def _initial_value(declaration: nodes.Declaration) -> Value:
+    """Valor inicial de uma declaração: ``undef`` ou array de ``undef`` (FR-001)."""
+    if isinstance(declaration, nodes.ArrayDecl):
+        return ArrayValue(
+            declaration.type,
+            tuple(Undef(declaration.type) for _ in range(declaration.size)),
+        )
+    return Undef(declaration.type)
+
+
 # Tipo de cada valor definido; o estado só guarda valores do tipo declarado.
 VALUE_TYPES: dict[type[DefinedValue], nodes.CliteType] = {
     IntValue: "int",
@@ -88,6 +111,8 @@ VALUE_TYPES: dict[type[DefinedValue], nodes.CliteType] = {
 
 def type_of(value: Value) -> nodes.CliteType:
     """Tipo declarado da variável que guarda ``value``: ``Undef(t)`` dá ``t``."""
+    if isinstance(value, ArrayValue):
+        return value.element_type
     if isinstance(value, Undef):
         return value.type
     return VALUE_TYPES[type(value)]
