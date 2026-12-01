@@ -24,6 +24,7 @@ VARIABLE_COLUMN = 1
 DIVISION_OPERATOR_COLUMN = 3
 FLOAT_DIVISION_OPERATOR_COLUMN = 5
 RIGHT_DIVISION_OPERATOR_COLUMN = 12
+FALSE_OR_DIVISION_OPERATOR_COLUMN = 13
 
 # US1: aritmética com divisão truncada e resto com o sinal do dividendo (D-08).
 ARITHMETIC_CASES: list[tuple[str, DefinedValue]] = [
@@ -210,6 +211,7 @@ def test_undefined_variable_raises_e4001_at_reference() -> None:
         ("1 % 0", DIVISION_OPERATOR_COLUMN),
         ("1.0 / 0.0", FLOAT_DIVISION_OPERATOR_COLUMN),
         ("true && (1 / 0 == 0)", RIGHT_DIVISION_OPERATOR_COLUMN),
+        ("false || (1 / 0 == 0)", FALSE_OR_DIVISION_OPERATOR_COLUMN),
     ],
 )
 def test_division_by_zero_raises_e4002_at_operator(source: str, column: int) -> None:

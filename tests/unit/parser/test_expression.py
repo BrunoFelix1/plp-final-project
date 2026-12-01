@@ -66,6 +66,7 @@ def test_subtracao_associativa_esquerda() -> None:
     [
         "a < b < c",
         "a == b == c",
+        "a <= b >= c",
     ],
 )
 def test_comparacoes_encadeadas_geram_erro(source: str) -> None:
