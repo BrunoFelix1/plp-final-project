@@ -229,7 +229,7 @@ as variáveis do programa pertencem ao mesmo mapa de tipos (Apêndice A.3). Essa
 
 ## 8. Semântica (resumo das regras A.1–A.12)
 
-- O estado inicial tem todas as variáveis com `undef` do seu tipo.
+- O estado inicial tem todas as variáveis e posições de array com `undef` do seu tipo.
 - Usar `undef` em qualquer operação torna o programa **sem significado**; nosso
   interpretador aborta com erro de execução `E4001`.
 - `int / int` trunca em direção a zero; divisão por zero é erro `E4002`.

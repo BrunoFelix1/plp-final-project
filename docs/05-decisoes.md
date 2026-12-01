@@ -24,6 +24,12 @@
 | D-13 | Board | GitHub Projects v2 por usuário, vinculado ao repo | Aceita |
 | D-14 | Licença | MIT | Aceita |
 | D-15 | Funções de topo (A.5) | fora de escopo | Aceita |
+| D-16 | Anotação de tipo | mapa, sem mutar a AST | Aceita |
+| D-17 | Uso incorreto de array | `E3009` | Aceita |
+| D-18 | Conversão com operando inválido | `E3006` | Aceita |
+| D-19 | `float` recebe `int` | alargamento só na atribuição | Aceita |
+| D-20 | Divisão `float` por zero | `E4002` | Aceita |
+| D-21 | Array de tamanho zero | vazio; todo acesso `E4003` | Aceita |
 
 ---
 
@@ -284,6 +290,23 @@ compará-los). Descartada.
 
 **Consequência.** Linha nova em `docs/06` §4; teste em
 `tests/unit/interpreter/test_expression_eval.py` (ticket 015).
+
+---
+
+## D-21 — Array de tamanho zero
+
+`docs/01` §6 e D-11 exigem tamanho **literal inteiro positivo**, mas o parser
+aceita `int v[0];` (o `0` é `INT_LITERAL`) e não havia regra de tipo para
+rejeitá-lo. A escolha é tratar o caso como array vazio: a declaração é válida,
+`size == 0` e qualquer acesso (`v[0]`) cai em `E4003` na checagem de faixa. Não
+há `E3xxx` novo nem mudança de gramática.
+
+**Alternativas.** Rejeitar no checker com código novo (amplia o escopo do 018);
+tratar `0` como erro sintático (o parser teria de conhecer valor, não só token).
+Descartadas.
+
+**Consequência.** Linha em `docs/06` §4; teste em
+`tests/unit/interpreter/test_arrays.py`.
 
 ---
 
