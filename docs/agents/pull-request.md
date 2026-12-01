@@ -18,6 +18,10 @@ rápido durante o desenvolvimento, use o comando específico do ticket e rode
 
 ## Quando o pedido é de uma LLM
 
+> **Commit só com autorização.** A LLM não faz commit, tag ou push por conta
+> própria. O prompt “Faça commits semânticos na abertura de PR.” é a
+> autorização; sem ele, pare com a implementação pronta e peça revisão.
+
 1. **Rode os testes locais antes de abrir o PR**: `make check` (no Windows, os
    quatro comandos `uv run ...`).
 2. Só abra o PR se os testes passarem. Se falharem, corrija ou relate; **não

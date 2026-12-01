@@ -68,9 +68,11 @@ que o conceito e a explicação caibam em **menos de 100 linhas**. Se passar de
 - Não sugira a sequência inteira; o próximo comando depende do último concluído.
 - Depois de `tasks`, o próximo comando é `implement`; depois de `implement`,
   `converge`.
-- Se `converge` não retornar problemas, oriente rodar os testes gerais
-  (`make check`; no Windows, os quatro comandos `uv run ...`) e conferir a
-  consistência da branch. Não sugira outro comando Spec-Kit.
+- Se `converge` não retornar problemas: peça ao usuário para verificar a
+  implementação da feature, apresente o comando de todos os testes
+  (`make check`; no Windows, os quatro comandos `uv run ...`) e aguarde o
+  resultado. Se passar, peça exatamente **“Faça commits semânticos na abertura
+  de PR.”** Não commite antes desse prompt e não sugira outro comando Spec-Kit.
 
 ## Como aplicar
 

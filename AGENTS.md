@@ -96,7 +96,8 @@ agente, **em português ou inglês**. Não escreva código antes de concluir 5.1
    - **outra branch**: avise explicitamente antes de começar — “Você está em
      `X`; vou criar a branch `Y` a partir da `main` para este ticket.” — e só
      então crie a branch correta.
-4. **Nunca** commite direto na `main`.
+4. **Nunca faça commit sem ordem explícita do usuário** — nem na `main`, nem em
+   branch de ticket. Implementar e testar não autoriza commit (§5.7).
 5. Se houver alterações não commitadas, **não** troque de branch, não faça stash
    e não descarte nada sem orientação explícita. Pare e pergunte.
 
@@ -153,9 +154,15 @@ Spec-Kit sozinho; o fluxo é conduzido pelo usuário.
   Copilot, relativo ao último passo concluído; não o execute sozinho.
 - **Depois de `tasks`:** o próximo comando é `implement`; depois de
   `implement`, `converge`.
-- **Se `converge` não retornar problemas:** informe o usuário para rodar os
-  testes gerais (`make check`; no Windows, os quatro comandos `uv run ...`) e
-  conferir a consistência da branch. Não sugira outro comando speckit.
+- **Se `converge` não retornar problemas:**
+  1. peça ao usuário para verificar a implementação da feature;
+  2. apresente o comando de todos os testes do projeto (`make check`; no
+     Windows, os quatro comandos `uv run ...`);
+  3. aguarde o resultado; se falhar, corrija e repita;
+  4. se os testes passarem, peça exatamente: **“Faça commits semânticos na
+     abertura de PR.”**
+
+  Não commite antes desse prompt e não sugira outro comando Spec-Kit.
 - **Se `converge` retornar problemas:** corrija e peça para rodar `converge`
   novamente.
 
@@ -182,14 +189,20 @@ Se a spec revelar ambiguidade, escopo maior que o ticket ou conflito com
 5. Implemente o mínimo para passar. Sem “melhorias de passagem”.
 6. Atualize `docs/01` no mesmo PR se a gramática mudou.
 7. Rode `make check` e o comando específico do ticket.
-8. Abra o PR no formato de `docs/agents/pull-request.md`, referenciando o ticket
-   com `Closes #N`.
-9. Ao entrar em revisão, mova o card para **In Review**; após o merge, ele segue
-   o fluxo de QA até **Released**.
+8. Pare e peça a verificação da feature + `make check` (§5.2). **Não commite
+   ainda.**
+9. Só depois do prompt “Faça commits semânticos na abertura de PR”, faça os
+   commits semânticos e abra o PR no formato de
+   `docs/agents/pull-request.md`, com `Closes #N`.
+10. Ao entrar em revisão, mova o card para **In Review**; após o merge, ele
+    segue o fluxo de QA até **Released**.
 
 ### 5.4 Pull request pedido pelo usuário
 
 Quando o pedido for “abrir o PR”:
+
+A abertura do PR pressupõe commits já autorizados e testes verdes; não commite
+por conta própria.
 
 1. **Rode os testes locais antes de abrir**: `make check` (no Windows, os quatro
    comandos `uv run ...`). Se falhar, não abra o PR; corrija ou relate o erro.
@@ -235,6 +248,17 @@ quê. Peça revisão apenas dos itens que realmente precisam do usuário.
 - Exceção pontual: `# magic: allow` na mesma linha, com justificativa no PR.
 - `make magic` e `tests/quality/test_magic_numbers.py` falham o PR com arquivo,
   linha e valor. Rode antes de abrir ou atualizar o PR.
+
+### 5.7 Commits (somente com autorização)
+
+- Implementar, testar e deixar o working tree pronto **não** autoriza commit.
+- Nunca faça commit, tag ou push por conta própria, mesmo que o pedido seja
+  “implemente”.
+- A autorização explícita é o prompt **“Faça commits semânticos na abertura de
+  PR.”** (ou ordem equivalente do usuário).
+- Sem essa ordem, pare com a implementação pronta e peça revisão/testes.
+- Com a ordem, agrupe arquivos relacionados, use `tipo: NNN descrição` e só
+  então abra o PR, se solicitado.
 
 ## 6. Limites de escopo
 
