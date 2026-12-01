@@ -212,6 +212,51 @@ não retorna valor (compatível com o núcleo).
 
 ---
 
+## D-16 — Anotação de tipo por mapa, sem mutar a AST
+
+`docs/03` §4.3 pedia a "mesma AST anotada com `static_type`", mas os nós são
+`frozen` e D-02 mantém comportamento fora dos dados. O `TypeChecker` expõe
+`annotations: dict[Expression, CliteType]` e devolve o tipo de cada nó; a chave
+estrutural é segura porque o tipo é função da estrutura e da tabela.
+
+**Alternativas.** Campo `static_type` nos nove nós, reconstruindo a árvore com
+`dataclasses.replace` (muda `__eq__`/`__hash__` e obriga copiar tudo);
+wrapper `TypedExpression` (duplica a união `Expression`). Descartadas.
+
+**Consequência.** Consumidores leem o mapa; `docs/03` §4.3 foi ajustado no
+mesmo PR.
+
+---
+
+## D-17 — `E3009` para uso incorreto de array
+
+`docs/06` §3 não cobria usar array sem índice (`v`) nem aplicar índice a uma
+variável simples (`x[0]`). Sem essa regra o checker não conseguiria tipar
+`VarRef`/`ArrayRef`. Código novo `E3009`, com mensagem explícita.
+
+**Alternativas.** Reusar `E3004` (é erro de operador, não de acesso) ou `E3003`
+(é erro de atribuição). Descartadas por confundirem categorias.
+
+**Consequência.** Duas linhas novas em `docs/06` §3 e testes em
+`tests/unit/semantic/test_expression_types.py`.
+
+---
+
+## D-18 — `E3006` para conversão com operando não aceito
+
+`docs/01` §7.6 lista os operandos aceitos por `int(x)`, `float(x)` e `char(x)`,
+mas não diz qual código usar quando o operando é de outro tipo (`int(true)`,
+`int(1)`, `float(2.0)`). Usa-se `E3006` (operador unário/conversão com operando
+de tipo inválido). `bool(x)` continua `E3007` (D-07).
+
+**Alternativas.** `E3004` (é erro de operador binário) e um código novo (excesso
+para um caso do mesmo tipo de falha). Descartadas.
+
+**Consequência.** Linha nova em `docs/06` §3; teste em
+`tests/unit/semantic/test_expression_types.py`.
+
+---
+
 ## Registro de aceitação
 
 Em **17/11/2026**, o mantenedor do projeto aceitou as decisões **D-01 a D-15**
