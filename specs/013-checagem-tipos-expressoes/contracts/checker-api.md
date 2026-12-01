@@ -9,6 +9,7 @@ from clite.symbols import SymbolTable
 
 CliteType = nodes.CliteType  # "int" | "float" | "char" | "bool"
 
+
 class TypeChecker:
     def __init__(self, symbols: SymbolTable) -> None: ...
 
@@ -42,7 +43,7 @@ class TypeChecker:
 
 ```python
 checker = TypeChecker(symbols)
-tipo = checker.check_expression(expressao)   # "int" | None
+tipo = checker.check_expression(expressao)  # "int" | None
 for erro in checker.errors:
     print(erro)  # erro E3004 (linha 3, coluna 6): ...
 ```

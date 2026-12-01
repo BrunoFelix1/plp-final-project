@@ -242,6 +242,21 @@ variável simples (`x[0]`). Sem essa regra o checker não conseguiria tipar
 
 ---
 
+## D-18 — `E3006` para conversão com operando não aceito
+
+`docs/01` §7.6 lista os operandos aceitos por `int(x)`, `float(x)` e `char(x)`,
+mas não diz qual código usar quando o operando é de outro tipo (`int(true)`,
+`int(1)`, `float(2.0)`). Usa-se `E3006` (operador unário/conversão com operando
+de tipo inválido). `bool(x)` continua `E3007` (D-07).
+
+**Alternativas.** `E3004` (é erro de operador binário) e um código novo (excesso
+para um caso do mesmo tipo de falha). Descartadas.
+
+**Consequência.** Linha nova em `docs/06` §3; teste em
+`tests/unit/semantic/test_expression_types.py`.
+
+---
+
 ## Registro de aceitação
 
 Em **17/11/2026**, o mantenedor do projeto aceitou as decisões **D-01 a D-15**

@@ -96,6 +96,18 @@ def test_array_ref_index_when_float() -> None:
     assert (checker.errors[0].line, checker.errors[0].column) == (INDEX_LINE, INDEX_COLUMN)
 
 
+def test_array_ref_when_index_invalid() -> None:
+    """Índice que falhou não anota o ArrayRef nem repete diagnóstico (US2, D-12)."""
+    checker = _checker_with(nodes.ArrayDecl(name="v", type="int", size=ARRAY_SIZE))
+
+    index = nodes.VarRef(name="y", line=INDEX_LINE, column=INDEX_COLUMN)
+    reference = nodes.ArrayRef(name="v", index=index)
+
+    assert checker.check_expression(reference) is None
+    assert [erro.code for erro in checker.errors] == ["E3001"]
+    assert reference not in checker.annotations
+
+
 def test_var_ref_when_name_is_array() -> None:
     """Array usado sem índice gera E3009 na posição da referência (US1)."""
     checker = _checker_with(nodes.ArrayDecl(name="v", type="int", size=ARRAY_SIZE))

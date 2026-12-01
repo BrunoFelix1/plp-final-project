@@ -116,7 +116,9 @@ class TypeChecker:
                 f"variável '{reference.name}' não é array",
             )
         index_type = self.check_expression(reference.index)
-        if index_type is not None and index_type != INDEX_TYPE:
+        if index_type is None:
+            return None
+        if index_type != INDEX_TYPE:
             return self._fail(
                 reference.index,
                 ERROR_CODE_ARRAY_INDEX_TYPE,
