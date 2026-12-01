@@ -18,4 +18,4 @@
 - [X] `make check` verde.
 - [X] `make magic` verde.
 - [X] `docs/06 §3` corrigido para A.4.2(c).
-- [ ] PR aberto em cima da #13 (PR #52) e card em **In Review** — pendente.
+- [X] PR aberto em cima da #13 (PR #52) e card em **In Review**.

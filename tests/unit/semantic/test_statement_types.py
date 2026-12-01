@@ -89,6 +89,15 @@ def test_if_aceita_condicao_bool() -> None:
     assert _check(source) == []
 
 
+def test_if_checa_ramo_else() -> None:
+    """O ramo else também é checado quando o teste é bool."""
+    source = "int main() { int valor; if (true) { valor = 1; } else { valor = 2.5; } }"
+    errors = _check(source)
+
+    assert len(errors) == EXPECTED_ONE
+    assert errors[0].code == "E3003"
+
+
 def test_bloco_agrega_erros() -> None:
     """Bloco não para no primeiro erro: condição e atribuição são reportadas."""
     errors = _check("int main() { int valor; if (1) { valor = 2.5; } }")

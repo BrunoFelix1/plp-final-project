@@ -38,7 +38,7 @@
 - [X] T011 [QA] `uv run pytest tests/unit/semantic/test_statement_types.py -q`
 - [X] T012 [QA] `make check` e `make magic`
 - [X] T013 [QA] Revisar “Pronto quando” do ticket #14
-- [ ] T014 [QA] Abrir PR empilhado em #52 e mover o card para In Review
+- [X] T014 [QA] Abrir PR empilhado em #52 e mover o card para In Review
 
 ## Dependencies
 
