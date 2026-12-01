@@ -64,7 +64,7 @@
 | `!` em int | `!1` | `E3006` |
 | `-` em bool | `-true` | `E3006` |
 | Índice não inteiro | `v[1.0]` | `E3008` |
-| Conversão de tipo não aceito | `int(true)`, `int(1)`, `float(2.0)` | `E3006` (Q1 da spec 013) |
+| Conversão de tipo não aceito | `int(true)`, `int(1)`, `float(2.0)` | `E3006` (D-18) |
 | Array sem índice | `int v[5]; v` | `E3009` |
 | Índice em variável simples | `int x; x[0]` | `E3009` |
 | `undef` | `int x; x = x + 1;` | `E4001` na execução |
