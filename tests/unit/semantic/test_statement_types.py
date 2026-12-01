@@ -12,6 +12,7 @@ EXPECTED_ONE = 1
 EXPECTED_TWO = 2
 EXPECTED_LINE = 1
 EXPECTED_ASSIGN_COLUMN = 25
+EXPECTED_FLOAT_ASSIGN_COLUMN = 27
 EXPECTED_CONDITION_COLUMN = 18
 
 
@@ -32,6 +33,15 @@ def test_atribuicao_float_aceita_int() -> None:
 def test_atribuicao_float_aceita_float() -> None:
     """A.4.2(e): float recebe float."""
     assert _check("int main() { float valor; valor = 1.5; }") == []
+
+
+def test_atribuicao_float_rejeita_bool() -> None:
+    """docs/06 §3: float não recebe bool (E3003 na posição da atribuição)."""
+    errors = _check("int main() { float valor; valor = true; }")
+
+    assert _codes(errors) == ["E3003"]
+    assert errors[0].line == EXPECTED_LINE
+    assert errors[0].column == EXPECTED_FLOAT_ASSIGN_COLUMN
 
 
 def test_atribuicao_int_rejeita_float() -> None:

@@ -158,7 +158,7 @@ erro de tipo, erro de execução e polimorfismo.
 | Precedência | por que `2 + 3 * 4` vale 14 e não 20? |
 | AST × árvore de análise | por que a AST não tem nó para `;`? |
 | Tabela de símbolos | por que CLite não precisa de escopo de bloco? |
-| Tipos | por que `float x; x = 1;` é erro? |
+| Tipos | por que `float x; x = 1;` vale, mas `1 + 2.0` é erro? |
 | `undef` | por que ler antes de atribuir “não tem significado”? |
 | Despacho dinâmico | por que `a.fala()` imprime 1 no exemplo do `Cachorro`? |
 | Override × overload | qual a diferença de assinatura? |
