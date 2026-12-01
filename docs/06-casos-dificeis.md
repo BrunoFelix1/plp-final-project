@@ -79,6 +79,7 @@
 | Índice negativo | `v[-1]` | `E4003` (expressão válida, execução falha) |
 | Índice no limite | `v[10]` em `int v[10]` | `E4003` |
 | Array vazio | `int v[0]; v[0]` | `E4003` (D-21) |
+| `char` fora da faixa | `char(300)`, `char(-1)` | `E4004` (D-22) |
 | `while` infinito | `while (true) ;` | não trava os testes: use timeout no harness |
 | Truncamento | `7 / 2` | `3` |
 | Divisão negativa | `-7 / 2` | `-3` (trunca em direção a zero) |

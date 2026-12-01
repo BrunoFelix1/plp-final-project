@@ -223,9 +223,9 @@ as variáveis do programa pertencem ao mesmo mapa de tipos (Apêndice A.3). Essa
    tipo**; relacionais exigem o mesmo tipo dos dois lados; `&&`/`||` exigem
    `bool`.
 5. `!` exige `bool`; `-` exige `int` ou `float`.
-6. Conversões explícitas: `int(x)` aceita `float`/`char`; `float(x)` e `char(x)`
-   aceitam `int`. `bool(x)` não faz parte da semântica do livro e é rejeitada
-   com mensagem clara (ver D-07).
+6. Conversões explícitas: `int(x)` aceita `float`/`char`; `float(x)` aceita
+   `int`; `char(x)` aceita `int` em `[0, 127]` (ASCII, D-22). `bool(x)` não faz
+   parte da semântica do livro e é rejeitada com mensagem clara (ver D-07).
 
 ## 8. Semântica (resumo das regras A.1–A.12)
 
@@ -237,6 +237,7 @@ as variáveis do programa pertencem ao mesmo mapa de tipos (Apêndice A.3). Essa
 - `&&` e `||` têm curto-circuito: `a && b ≡ if a then b else false`.
 - Relacionais produzem `bool`; `false < true`.
 - Arrays: índice fora de `[0, tamanho)` é erro `E4003`.
+- Conversões: `char(n)` com `n` fora de `[0, 127]` é erro `E4004` na conversão.
 - `=` é atribuição, `==` é igualdade. Confundir os dois gera erro sintático,
   não comportamento silencioso.
 
