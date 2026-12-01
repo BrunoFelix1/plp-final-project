@@ -75,3 +75,19 @@ class State:
     def snapshot(self) -> dict[str, Value]:
         """Cópia do mapa nome → valor, para inspeção."""
         return dict(self._bindings)
+
+
+# Tipo de cada valor definido; o estado só guarda valores do tipo declarado.
+VALUE_TYPES: dict[type[DefinedValue], nodes.CliteType] = {
+    IntValue: "int",
+    FloatValue: "float",
+    BoolValue: "bool",
+    CharValue: "char",
+}
+
+
+def type_of(value: Value) -> nodes.CliteType:
+    """Tipo declarado da variável que guarda ``value``: ``Undef(t)`` dá ``t``."""
+    if isinstance(value, Undef):
+        return value.type
+    return VALUE_TYPES[type(value)]
