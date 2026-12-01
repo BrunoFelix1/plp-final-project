@@ -127,8 +127,8 @@ O checker percorre a AST com um `TypeContext`:
 
 Na v1 só existem as variáveis de `main`, num escopo único (D-06).
 
-Saída: a mesma AST anotada com `static_type` em cada expressão, ou uma lista de
-erros. Nenhuma execução acontece se houver erro de tipo.
+Saída: o mapa expressão → `static_type` (D-16) e a lista de erros. Nenhuma
+execução acontece se houver erro de tipo.
 
 ### 4.4 AST → Interpretador
 
