@@ -28,7 +28,12 @@ from clite.values import (
 ERROR_CODE_UNDEFINED = "E4001"
 ERROR_CODE_DIVISION_BY_ZERO = "E4002"
 ERROR_CODE_INDEX_OUT_OF_RANGE = "E4003"
+ERROR_CODE_CHAR_RANGE = "E4004"
 ERROR_CODE_UNSUPPORTED = "E9000"
+
+# Faixa ASCII aceita por char(n) (docs/01 §7.6, D-22).
+CHAR_ASCII_MIN = 0
+CHAR_ASCII_MAX = 127
 
 # Folhas constantes da AST: viram o valor tipado correspondente.
 Literal = nodes.IntLiteral | nodes.FloatLiteral | nodes.BoolLiteral | nodes.CharLiteral
@@ -248,8 +253,14 @@ class Evaluator:
                 return IntValue(ord(character))
             case "float", IntValue(value=number):
                 return FloatValue(float(number))
+            case "char", IntValue(value=number) if CHAR_ASCII_MIN <= number <= CHAR_ASCII_MAX:
+                return CharValue(chr(number))
             case "char", IntValue(value=number):
-                return CharValue(chr(number))  # fora de ASCII: ticket 021
+                raise _error(
+                    node,
+                    f"char({number}) fora do intervalo ASCII [{CHAR_ASCII_MIN}, {CHAR_ASCII_MAX}]",
+                    ERROR_CODE_CHAR_RANGE,
+                )
         raise _unchecked(node)
 
 
