@@ -51,7 +51,8 @@
 | --- | --- | --- |
 | Não declarada | `x = 1;` sem declarar | `E3001` |
 | Duplicada | `int x; int x;` | `E3002` |
-| `float` recebe `int` | `float x; x = 1;` | `E3003` (use `float(1)`) |
+| `float` recebe `int` | `float x; x = 1;` | válido (A.4.2c) |
+| `float` recebe `bool` | `float x; x = true;` | `E3003` |
 | `int` recebe `float` | `int x; x = 2.5;` | `E3003` |
 | `int` recebe `char` | `char c; int x; x = c;` | válido |
 | `char` recebe `int` | `char c; c = 65;` | `E3003` (use `char(65)`) |

@@ -216,8 +216,8 @@ as variáveis do programa pertencem ao mesmo mapa de tipos (Apêndice A.3). Essa
 
 1. Toda variável referenciada deve estar declarada; todo nome declarado é único.
 2. Atribuição: `float ← float|int`, `int ← int|char`, `bool ← bool`,
-   `char ← char`. Não há promoção implícita de `int` para `float` na
-   atribuição — use `float(x)`.
+   `char ← char`. O alargamento `int → float` vale só na atribuição (D-19);
+   em expressões, misturar `int` e `float` exige `float(x)` (regra 4).
 3. Condição de `if` e `while` deve ser `bool`. Não existe “0 é falso”.
 4. Aritméticos exigem `int`/`float` nos dois lados e **os dois lados do mesmo
    tipo**; relacionais exigem o mesmo tipo dos dois lados; `&&`/`||` exigem

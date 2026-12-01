@@ -257,6 +257,20 @@ para um caso do mesmo tipo de falha). Descartadas.
 
 ---
 
+## D-19 — `float` recebe `int` na atribuição (A.4.2c)
+
+`docs/01` §7.2 listava `float ← float|int` e, na mesma regra, negava a promoção
+(“use `float(x)`”); `docs/06` §3 e `docs/04` repetiam a negação. O ticket 014 e
+a regra A.4.2(c) do Apêndice A aceitam `float x; x = 1;`. Vale a regra do livro:
+alargamento `int → float` só na **atribuição**; em expressões mistas (`1 + 2.0`)
+continua `E3004`, e `float ← bool` é `E3003`.
+
+**Alternativas.** Manter a rejeição (contradiz o ticket e o livro). Descartada.
+
+**Consequência.** `docs/01` §7.2, `docs/04` §7 e `docs/06` §3 alinhados no mesmo PR.
+
+---
+
 ## Registro de aceitação
 
 Em **17/11/2026**, o mantenedor do projeto aceitou as decisões **D-01 a D-15**

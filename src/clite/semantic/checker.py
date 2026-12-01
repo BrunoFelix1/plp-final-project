@@ -20,7 +20,9 @@ from clite.symbols import SemanticError, SymbolTable
 CliteType = nodes.CliteType
 
 # Códigos E3xxx desta fatia (docs/06 §3; formato em docs/03 §5).
+ERROR_CODE_ASSIGNMENT_TYPE = "E3003"
 ERROR_CODE_OPERAND_TYPE = "E3004"
+ERROR_CODE_CONDITION_TYPE = "E3005"
 ERROR_CODE_OPERATOR_TYPE = "E3006"
 ERROR_CODE_BOOLEAN_CONVERSION = "E3007"
 ERROR_CODE_ARRAY_INDEX_TYPE = "E3008"
@@ -43,6 +45,14 @@ CONVERSIONS: dict[CliteType, frozenset[CliteType]] = {
     "float": frozenset({"int"}),
     "char": frozenset({"int"}),
     "bool": frozenset(),
+}
+
+# Regra A.4.2: origens aceitas por cada tipo de destino.
+ASSIGNABLE_TYPES: dict[CliteType, frozenset[CliteType]] = {
+    "float": frozenset({"float", "int"}),
+    "int": frozenset({"int", "char"}),
+    "bool": frozenset({"bool"}),
+    "char": frozenset({"char"}),
 }
 
 
@@ -243,3 +253,96 @@ class TypeChecker:
         """Registra o diagnóstico na posição do nó infrator e devolve ``None``."""
         self._errors.append(SemanticError(node.line, node.column, message, code))
         return None
+
+
+class ProgramChecker:
+    """Verifica declarações e comandos do programa (regras A.3-A.4)."""
+
+    def __init__(self) -> None:
+        self._symbols = SymbolTable()
+        self._expressions = TypeChecker(self._symbols)
+        self._errors: list[SemanticError] = []
+
+    @property
+    def annotations(self) -> dict[nodes.Expression, CliteType]:
+        """Cópia defensiva das anotações de expressão coletadas (D-16)."""
+        return self._expressions.annotations
+
+    @property
+    def errors(self) -> list[SemanticError]:
+        """Cópia defensiva dos diagnósticos do programa e das expressões."""
+        return list(self._errors)
+
+    def check_program(self, program: nodes.Program) -> list[SemanticError]:
+        """Registra declarações, percorre os comandos e devolve os diagnósticos."""
+        self._register_declarations(program.declarations)
+        for command in program.commands:
+            self._check_command(command)
+        return self.errors
+
+    def _register_declarations(self, declarations: tuple[nodes.Declaration, ...]) -> None:
+        for declaration in declarations:
+            try:
+                self._symbols.declare(declaration)
+            except SemanticError as error:
+                self._errors.append(error)
+
+    def _check_command(self, command: nodes.Command) -> None:
+        match command:
+            case nodes.Skip():
+                return
+            case nodes.Block():
+                for child in command.commands:
+                    self._check_command(child)
+            case nodes.Assign():
+                self._check_assign(command)
+            case nodes.If():
+                self._check_condition(command.test)
+                self._check_command(command.then)
+                if command.else_branch is not None:
+                    self._check_command(command.else_branch)
+            case nodes.While():
+                self._check_condition(command.test)
+                self._check_command(command.body)
+            case _:
+                assert_never(command)
+
+    def _check_assign(self, assignment: nodes.Assign) -> None:
+        target_type = self._expression_type(assignment.target)
+        source_type = self._expression_type(assignment.source)
+        if target_type is None or source_type is None:
+            return
+        if source_type not in ASSIGNABLE_TYPES[target_type]:
+            self._errors.append(
+                SemanticError(
+                    assignment.line,
+                    assignment.column,
+                    f"não é possível atribuir {source_type} a {target_type}",
+                    ERROR_CODE_ASSIGNMENT_TYPE,
+                )
+            )
+
+    def _check_condition(self, test: nodes.Expression) -> None:
+        test_type = self._expression_type(test)
+        if test_type is None or test_type == "bool":
+            return
+        self._errors.append(
+            SemanticError(
+                test.line,
+                test.column,
+                f"condição deve ser bool, encontrado {test_type}",
+                ERROR_CODE_CONDITION_TYPE,
+            )
+        )
+
+    def _expression_type(self, expression: nodes.Expression) -> CliteType | None:
+        """Checa a expressão e move os diagnósticos novos para o programa."""
+        previous_errors = len(self._expressions.errors)
+        static_type = self._expressions.check_expression(expression)
+        self._errors.extend(self._expressions.errors[previous_errors:])
+        return static_type
+
+
+def check_program(program: nodes.Program) -> list[SemanticError]:
+    """Atalho para checar um programa inteiro e devolver os diagnósticos."""
+    return ProgramChecker().check_program(program)
