@@ -271,6 +271,22 @@ continua `E3004`, e `float ← bool` é `E3003`.
 
 ---
 
+## D-20 — Divisão por zero em `float` também é `E4002`
+
+`docs/01` §8 diz que divisão por zero é `E4002` e que a aritmética `float` segue
+IEEE 754, que daria `inf` ou `nan` para `1.0 / 0.0`. As duas regras se cruzam no
+divisor `0.0`. Vale uma regra única: `/` ou `%` com divisor zero, `int` ou
+`float`, para a execução com `E4002` na posição do operador. CLite não tem como
+testar `inf`/`nan`, então propagá-los só esconderia o erro.
+
+**Alternativas.** Seguir o IEEE 754 (`inf`/`nan` silenciosos, sem literal para
+compará-los). Descartada.
+
+**Consequência.** Linha nova em `docs/06` §4; teste em
+`tests/unit/interpreter/test_expression_eval.py` (ticket 015).
+
+---
+
 ## Registro de aceitação
 
 Em **17/11/2026**, o mantenedor do projeto aceitou as decisões **D-01 a D-15**

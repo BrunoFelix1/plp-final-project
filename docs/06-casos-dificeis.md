@@ -75,6 +75,7 @@
 | --- | --- | --- |
 | Divisão por zero | `1 / 0` | `E4002` |
 | Resto por zero | `1 % 0` | `E4002` |
+| Divisão `float` por zero | `1.0 / 0.0` | `E4002` (D-20, sem `inf`) |
 | Índice negativo | `v[-1]` | `E4003` (expressão válida, execução falha) |
 | Índice no limite | `v[10]` em `int v[10]` | `E4003` |
 | `while` infinito | `while (true) ;` | não trava os testes: use timeout no harness |
