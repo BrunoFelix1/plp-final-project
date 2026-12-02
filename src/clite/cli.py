@@ -183,22 +183,23 @@ def mostrar_estado(state: State) -> None:
         # ================================================= #
         # Ticket 017 - Formatacao dos valores
         #
-        # Undef --> Variavel sem valor definido.
+        # Undef --> Variavel ainda nao inicializada.
         # BoolValue --> Booleano exibido como true/false.
+        # Valores com atributo value --> Tipos primitivos.
+        # Outros valores --> Representacao textual.
         #
-        # Os demais tipos definidos possuem o atributo
-        # value: IntValue, FloatValue e CharValue.
-        #
-        # Arrays pertencem ao ticket 018 e nao fazem
-        # parte do estado de execucao atual.
+        # Esta abordagem mantem compatibilidade com
+        # futuras representacoes de arrays.
         # ================================================= #
 
         if isinstance(value, Undef):
             formatted_value = "undef"
         elif isinstance(value, BoolValue):
             formatted_value = str(value.value).lower()
-        else:
+        elif hasattr(value, "value"):
             formatted_value = str(value.value)
+        else:
+            formatted_value = str(value)
 
         print(f"{name}: {variable_type} = {formatted_value}")
 
