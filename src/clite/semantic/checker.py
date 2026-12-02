@@ -15,7 +15,8 @@ from __future__ import annotations
 from typing import assert_never
 
 from clite.ast import nodes
-from clite.symbols import SemanticError, SymbolTable
+from clite.errors import SemanticError
+from clite.symbols import SymbolTable
 
 CliteType = nodes.CliteType
 

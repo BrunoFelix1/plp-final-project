@@ -12,6 +12,7 @@ from collections.abc import Callable
 from typing import Any, assert_never
 
 from clite.ast import nodes
+from clite.errors import RuntimeCliteError
 from clite.values import (
     ArrayValue,
     BoolValue,
@@ -73,17 +74,6 @@ RELATIONAL_OPERATORS: dict[str, Callable[[Any, Any], bool]] = {
 DIVISION_OPERATORS = frozenset({"/", "%"})
 # Curto-circuito (Tucker §7.2.3): valor do esquerdo que já decide o resultado.
 SHORT_CIRCUIT_VALUES: dict[str, bool] = {"&&": False, "||": True}
-
-
-class RuntimeCliteError(Exception):
-    """Erro de execução: para no primeiro (D-12), com código, linha e coluna."""
-
-    def __init__(self, line: int, column: int, message: str, code: str) -> None:
-        self.code = code
-        self.line = line
-        self.column = column
-        self.message = message
-        super().__init__(f"erro {self.code} (linha {line}, coluna {column}): {message}")
 
 
 class Evaluator:
