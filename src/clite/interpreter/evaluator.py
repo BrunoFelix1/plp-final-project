@@ -13,6 +13,7 @@ from typing import Any, assert_never
 
 from clite.ast import nodes
 from clite.values import (
+    ArrayValue,
     BoolValue,
     CharValue,
     DefinedValue,
@@ -26,8 +27,8 @@ from clite.values import (
 # Códigos E4xxx desta fatia (docs/06 §4; formato em D-12).
 ERROR_CODE_UNDEFINED = "E4001"
 ERROR_CODE_DIVISION_BY_ZERO = "E4002"
+ERROR_CODE_INDEX_OUT_OF_RANGE = "E4003"
 ERROR_CODE_UNSUPPORTED = "E9000"
-ARRAY_UNSUPPORTED_MESSAGE = "arrays ainda não são executados (ticket 018)"
 
 # Folhas constantes da AST: viram o valor tipado correspondente.
 Literal = nodes.IntLiteral | nodes.FloatLiteral | nodes.BoolLiteral | nodes.CharLiteral
@@ -154,10 +155,20 @@ class Evaluator:
     def _assign(self, node: nodes.Assign, state: State) -> None:
         """Avalia a fonte antes de gravar: se ela falha, o alvo não muda."""
         if isinstance(node.target, nodes.ArrayRef):
-            raise _error(node.target, ARRAY_UNSUPPORTED_MESSAGE)
+            self._assign_element(node.target, node.source, state)
+            return
         value = self.evaluate(node.source, state)
         name = node.target.name
         state.set(name, _widen(value, type_of(state.get(name))))
+
+    def _assign_element(
+        self, target: nodes.ArrayRef, source: nodes.Expression, state: State
+    ) -> None:
+        """``v[i] = e``: índice, faixa, fonte e alargamento, nessa ordem (FR-003/FR-005)."""
+        array = self._array(target, state)
+        index = self._element_index(target, array, state)
+        value = _widen(self.evaluate(source, state), array.element_type)
+        state.set(target.name, array.with_element(index, value))
 
     def evaluate(self, expression: nodes.Expression, state: State) -> DefinedValue:
         """Valor da expressão no estado; lança ``RuntimeCliteError`` no primeiro erro."""
@@ -167,7 +178,7 @@ class Evaluator:
             case nodes.VarRef():
                 return self._variable(expression, state)
             case nodes.ArrayRef():
-                raise _error(expression, ARRAY_UNSUPPORTED_MESSAGE)
+                return self._read_element(expression, state)
             case nodes.Binary():
                 return self._binary(expression, state)
             case nodes.Unary():
@@ -186,10 +197,41 @@ class Evaluator:
 
     def _variable(self, node: nodes.VarRef, state: State) -> DefinedValue:
         value = state.get(node.name)
+        if isinstance(value, ArrayValue):
+            raise _error(node, f"array '{node.name}' exige índice (expressão não checada)")
         if isinstance(value, Undef):
             message = f"variável '{node.name}' usada sem valor (undef)"
             raise _error(node, message, ERROR_CODE_UNDEFINED)
         return value
+
+    def _read_element(self, node: nodes.ArrayRef, state: State) -> DefinedValue:
+        """Lê ``v[i]``; posição ``undef`` é ``E4001`` (docs/01 §8)."""
+        array = self._array(node, state)
+        index = self._element_index(node, array, state)
+        value = array.elements[index]
+        if isinstance(value, Undef):
+            message = f"elemento {index} do array '{node.name}' usado sem valor (undef)"
+            raise _error(node, message, ERROR_CODE_UNDEFINED)
+        if isinstance(value, ArrayValue):
+            raise _error(node, "arrays multidimensionais não existem em CLite (D-11)")
+        return value
+
+    def _array(self, node: nodes.ArrayRef, state: State) -> ArrayValue:
+        """Valor do array; o checker garante que o nome é um ``ArrayDecl``."""
+        value = state.get(node.name)
+        if not isinstance(value, ArrayValue):
+            raise _error(node, f"'{node.name}' não é array (expressão não checada)")
+        return value
+
+    def _element_index(self, node: nodes.ArrayRef, array: ArrayValue, state: State) -> int:
+        """Avalia o índice e exige ``0 ≤ i < size`` (``E4003``, FR-005)."""
+        value = self.evaluate(node.index, state)
+        if not isinstance(value, IntValue):
+            raise _error(node.index, "índice de array deve ser int (expressão não checada)")
+        if value.value < 0 or value.value >= array.size:
+            message = f"índice {value.value} fora de [0, {array.size})"
+            raise _error(node, message, ERROR_CODE_INDEX_OUT_OF_RANGE)
+        return value.value
 
     def _binary(self, node: nodes.Binary, state: State) -> DefinedValue:
         if node.op in SHORT_CIRCUIT_VALUES:

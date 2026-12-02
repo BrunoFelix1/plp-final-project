@@ -14,6 +14,7 @@ from clite.interpreter import evaluator
 from clite.interpreter.evaluator import Evaluator, RuntimeCliteError
 from clite.parser.parser import Parser
 from clite.values import (
+    ArrayValue,
     BoolValue,
     CharValue,
     DefinedValue,
@@ -54,6 +55,7 @@ UNDEF_CONDITION_COLUMN = 28
 LOOP_DIVISION_COLUMN = 57
 ASSIGNMENT_DIVISION_COLUMN = 34
 PREVIOUS_VALUE = 7
+ARRAY_SUM = 3
 # US1.4: programas que não alteram o estado inicial.
 NO_EFFECT_BODIES = ["int x;", "int x; { }", "int x; ;", "int x; { ; { } }"]
 
@@ -157,6 +159,12 @@ def test_failed_assignment_keeps_previous_value() -> None:
     assert estado.get("x") == IntValue(PREVIOUS_VALUE)
 
 
-def test_array_assignment_is_not_supported_yet() -> None:
-    """Atribuição a array fica para o ticket 018 (R5)."""
-    assert _runtime_error("int v[3]; v[0] = 1;").code == "E9000"
+def test_array_assignment_when_supported() -> None:
+    """Atribuição a ``v[i]`` grava a posição (ticket 018)."""
+    estado = _run("int v[3]; v[0] = 1; v[1] = v[0] + 2;")
+
+    array = estado.get("v")
+
+    assert isinstance(array, ArrayValue)
+    assert array.elements[0] == IntValue(1)
+    assert array.elements[1] == IntValue(ARRAY_SUM)
