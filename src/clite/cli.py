@@ -20,7 +20,7 @@ from clite.lexer.lexer import LexicalError, tokenize
 from clite.lexer.tokens import Token
 from clite.parser.parser import Parser, ParserError
 from clite.semantic.checker import check_program
-from clite.values import State, Undef, type_of
+from clite.values import BoolValue, State, Undef, type_of
 
 # Codigo de saida do ticket 004: comando nao implementado ou arquivo invalido.
 EXIT_OK = 0
@@ -180,9 +180,22 @@ def mostrar_estado(state: State) -> None:
     for name, value in sorted(bindings.items()):
         variable_type = type_of(value)
 
+        # ================================================= #
+        # Ticket 017 - Formatacao dos valores
+        #
+        # Undef --> Variavel sem valor definido.
+        # BoolValue --> Booleano exibido como true/false.
+        #
+        # Os demais tipos definidos possuem o atributo
+        # value: IntValue, FloatValue e CharValue.
+        #
+        # Arrays pertencem ao ticket 018 e nao fazem
+        # parte do estado de execucao atual.
+        # ================================================= #
+
         if isinstance(value, Undef):
             formatted_value = "undef"
-        elif isinstance(value.value, bool):
+        elif isinstance(value, BoolValue):
             formatted_value = str(value.value).lower()
         else:
             formatted_value = str(value.value)
