@@ -138,6 +138,57 @@ class Skip:
     column: int = 0
 
 
+# ================================================= #
+# Ticket 017 - Instrucao Print
+# ================================================= #
+# Print --> Representa um comando de impressao na AST.
+# ================================================= #
+# expression --> Expressao cujo valor sera exibido.
+# line --> Linha onde o comando aparece no codigo.
+# column --> Coluna onde o comando aparece no codigo.
+# ================================================= #
+# frozen=True --> Impede alterar os atributos do no
+# depois que ele for criado.
+# ================================================= #
+# A classe apenas representa a instrucao.
+# A execucao sera responsabilidade do Evaluator.
+# ================================================= #
+# A classe Print não realiza a impressão. Ela apenas representa a instrução na árvore sintática abstrata.
+# ================================================= #
+@dataclass(frozen=True)
+class Print:
+    """Instrucao de impressao: print(expressao);"""
+
+    expression: Expression
+    line: int = 0
+    column: int = 0
+
+
+# ================================================= #
+# Ticket 017 - Print em contexto de expressao
+#
+# DECISAO ARQUITETURAL:
+# Print e uma instrucao, nao uma expressao CLite.
+#
+# PrintExpression representa exclusivamente o uso
+# invalido de print em um contexto de expressao.
+#
+# O parser constroi este no para permitir que o
+# checker produza o erro semantico exigido pela #017.
+#
+# O no nao torna print uma expressao valida.
+# ================================================= #
+
+
+@dataclass(frozen=True)
+class PrintExpression:
+    """Uso invalido de print como expressao, rejeitado pelo checker."""
+
+    expression: Expression
+    line: int = 0
+    column: int = 0
+
+
 @dataclass(frozen=True)
 class Block:
     """Sequência de comandos; não cria escopo (D-06)."""
@@ -190,8 +241,17 @@ class Program:
 
 # Aliases de união: só tipos, sem lógica (D-02). Consumidores recebem uniões
 # fechadas, o que permite despacho exaustivo nos visitantes futuros.
+# ================================================= #
+# Ticket 017 - Atualizacao dos comandos da AST
+# ADD Print .
+# Command --> Define os nos aceitos como comandos.
+# Print --> Passa a ser reconhecido como uma instrucao.
+# Print nao pertence a Expression, porque imprimir, um valor e uma instrucao, nao uma expressao.
+# -->  Essa alteração serve para que o checker consiga receber a construção inválida como parte da AST.
+# ================================================= #
 Declaration = VarDecl | ArrayDecl
-Command = Skip | Block | Assign | If | While
+Command = Skip | Block | Assign | If | While | Print
+
 Expression = (
     VarRef
     | ArrayRef
@@ -202,4 +262,5 @@ Expression = (
     | FloatLiteral
     | BoolLiteral
     | CharLiteral
+    | PrintExpression
 )

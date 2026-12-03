@@ -85,7 +85,18 @@ def test_unreadable_file_is_a_usage_error(
     assert "não foi possível ler" in err
 
 
-@pytest.mark.parametrize("command", ["parse", "check", "run"])
+# ================================================= #
+# Ticket 017 - Atualizacao dos comandos pendentes
+#
+# O comando run foi implementado no ticket 017.
+# Portanto, nao deve continuar sendo testado como
+# uma funcionalidade nao implementada.
+#
+# parse e check permanecem pendentes na CLI.
+# ================================================= #
+
+
+@pytest.mark.parametrize("command", ["parse", "check"])
 def test_other_commands_are_still_not_implemented(
     command: str, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
