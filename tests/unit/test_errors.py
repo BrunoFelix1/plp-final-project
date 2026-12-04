@@ -10,7 +10,7 @@ import pytest
 
 from clite import cli
 from clite.__main__ import main
-from clite.cli import EXIT_PROGRAM_ERROR, EXIT_USAGE_ERROR
+from clite.cli import EXIT_OK, EXIT_PROGRAM_ERROR, EXIT_USAGE_ERROR
 from clite.errors import (
     CliteError,
     LexicalError,
@@ -38,6 +38,7 @@ FORMATTED_SEMANTIC = "erro E3001 (linha 4, coluna 9): variável 'x' não declara
 
 # Dois comandos sem ``;``: erros em ``x = 2`` (linha 4) e em ``}`` (linha 5).
 TWO_MISSING_SEMICOLONS = "int main() {\n  int x;\n  x = 1\n  x = 2\n}\n"
+TWO_MISSING_PRINT_SEMICOLONS = "int main() {\n  int x;\n  print(1)\n  print(2)\n}\n"
 THREE_MISSING_SEMICOLONS = "int main() {\n  int x;\n  x = 1\n  x = 2\n  x = 3\n}\n"
 FIRST_ERROR_LINE = 4
 SECOND_ERROR_LINE = 5
@@ -176,10 +177,11 @@ def test_cli_erro_de_fase_que_escapa_vira_formato_unico(
     assert err.strip() == "erro E4002 (linha 4, coluna 9): variável 'x' não declarada"
 
 
+@pytest.mark.parametrize("command", ["parse", "check", "run"])
 def test_cli_max_errors_relata_varios_erros(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    command: str, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    args = ["parse", "--max-errors", "2"]
+    args = [command, "--max-errors", str(ERROR_LINE_COUNT_TWO)]
     code, out, err = _run_cli(args, TWO_MISSING_SEMICOLONS, tmp_path, capsys)
     lines = err.splitlines()
     assert code == EXIT_PROGRAM_ERROR
@@ -187,6 +189,34 @@ def test_cli_max_errors_relata_varios_erros(
     assert len(lines) == ERROR_LINE_COUNT_TWO
     assert f"(linha {FIRST_ERROR_LINE}," in lines[0]
     assert f"(linha {SECOND_ERROR_LINE}," in lines[1]
+
+
+@pytest.mark.parametrize("command", ["parse", "check", "run"])
+def test_cli_recuperacao_em_print_nao_executa_programa(
+    command: str, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    args = [command, "--max-errors", str(ERROR_LINE_COUNT_TWO)]
+    if command == "run":
+        args.append("--dump-state")
+    code, out, err = _run_cli(args, TWO_MISSING_PRINT_SEMICOLONS, tmp_path, capsys)
+    lines = err.splitlines()
+    assert code == EXIT_PROGRAM_ERROR
+    assert out == ""
+    assert len(lines) == ERROR_LINE_COUNT_TWO
+    assert f"(linha {FIRST_ERROR_LINE}," in lines[0]
+    assert f"(linha {SECOND_ERROR_LINE}," in lines[1]
+    assert STACK_TRACE not in err
+
+
+def test_cli_run_preserva_dump_state_com_max_errors(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    args = ["run", "--dump-state", "--max-errors", str(ERROR_LINE_COUNT_TWO)]
+    source = _program("x = 1; print(x);", "int x;")
+    code, out, err = _run_cli(args, source, tmp_path, capsys)
+    assert code == EXIT_OK
+    assert out == "1\nx: int = 1\n"
+    assert err == ""
 
 
 def test_cli_max_errors_invalido_e_erro_de_uso(

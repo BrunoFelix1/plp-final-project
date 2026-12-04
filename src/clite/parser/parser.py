@@ -33,6 +33,8 @@ from clite.ast.nodes import (
     FloatLiteral,
     If,
     IntLiteral,
+    Print,
+    PrintExpression,
     Program,
     Skip,
     Unary,
@@ -56,7 +58,7 @@ DEFAULT_MAX_ERRORS = 1
 # um destes. Comando tambem para em inicio de comando; declaracao so em ';'.
 DECLARATION_SYNC_STOPS = frozenset({Tag.RBRACE, Tag.EOF})
 COMMAND_SYNC_STOPS = DECLARATION_SYNC_STOPS | frozenset(
-    {Tag.IDENT, Tag.IF_STATEMENT, Tag.WHILE, Tag.LBRACE}
+    {Tag.IDENT, Tag.IF_STATEMENT, Tag.WHILE, Tag.LBRACE, Tag.PRINT}
 )
 
 OR_OPERATORS = frozenset({Tag.LOGICAL_OR})
@@ -382,6 +384,14 @@ class Parser:
 
         if self.current.tag == Tag.WHILE:
             return self.parse_while()
+        # ================================================= #
+        # Ticket 017 - Reconhecimento do comando Print
+        #
+        # Tag.PRINT --> Identifica a palavra reservada print.
+        # parse_print() --> Processa a instrucao completa.
+        # ================================================= #
+        if self.current.tag == Tag.PRINT:
+            return self.parse_print()
 
         raise syntax_error(self.current, "comando inesperado")
 
@@ -517,6 +527,30 @@ class Parser:
             else_branch=else_branch,
             line=start_token.line,
             column=start_token.column,
+        )
+
+    # ================================================= #
+    # Ticket 017 - Parser da instrucao Print
+    #
+    # Reconhece a estrutura: print(expressao);
+    #
+    # expect() --> Confirma e consome o token esperado.
+    # parse_expression() --> Constroi a AST da expressao.
+    # Print() --> Cria o no de impressao.
+    # ================================================= #
+
+    def parse_print(self) -> Print:
+        token = self.expect(Tag.PRINT)
+
+        self.expect(Tag.LPAREN)
+        expression = self.parse_expression()
+        self.expect(Tag.RPAREN)
+        self.expect(Tag.SEMICOLON)
+
+        return Print(
+            expression=expression,
+            line=token.line,
+            column=token.column,
         )
 
     # ================================================= #
@@ -802,6 +836,31 @@ class Parser:
                 )
 
             return VarRef(token.lexeme, token.line, token.column)
+        # ================================================= #
+        # Ticket 017 - Print usado como expressao
+        #
+        # DECISAO ARQUITETURAL:
+        # Embora print nao seja uma expressao valida,
+        # o parser reconhece esta estrutura para
+        # encaminhar a rejeicao ao checker.
+        #
+        # Nao consumir SEMICOLON aqui: ele pertence
+        # ao comando externo, como uma atribuicao.
+        # ================================================= #
+
+        if self.current.tag == Tag.PRINT:
+            token = self.advance()
+
+            self.expect(Tag.LPAREN)
+            expression = self.parse_expression()
+            self.expect(Tag.RPAREN)
+
+            return PrintExpression(
+                expression=expression,
+                line=token.line,
+                column=token.column,
+            )
+
         # ======================================================================= #
         # Tag.LPAREN — Parênteses
         # Esse bloco reconhece: (2 + 3)

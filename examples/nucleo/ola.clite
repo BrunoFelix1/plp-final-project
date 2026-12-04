@@ -1,0 +1,6 @@
+int main() {
+    int numero;
+
+    numero = 15;
+    print(numero);
+}
