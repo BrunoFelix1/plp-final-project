@@ -15,7 +15,8 @@ from __future__ import annotations
 from typing import assert_never
 
 from clite.ast import nodes
-from clite.symbols import SemanticError, SymbolTable
+from clite.errors import SemanticError
+from clite.symbols import SymbolTable
 
 CliteType = nodes.CliteType
 
@@ -27,6 +28,19 @@ ERROR_CODE_OPERATOR_TYPE = "E3006"
 ERROR_CODE_BOOLEAN_CONVERSION = "E3007"
 ERROR_CODE_ARRAY_INDEX_TYPE = "E3008"
 ERROR_CODE_ARRAY_MISUSE = "E3009"
+# ================================================= #
+# Ticket 017 - Print utilizado como expressao
+#
+# E3010 --> Erro semantico quando print e utilizado
+# em um contexto que exige uma expressao.
+#
+# DECISAO ARQUITETURAL:
+# Print permanece uma instrucao da linguagem CLite.
+# PrintExpression existe somente para permitir que
+# o checker identifique esse uso invalido.
+# ================================================= #
+
+ERROR_CODE_PRINT_EXPRESSION = "E3010"
 
 # Operadores agrupados pela regra de tipo (docs/01 §7).
 ARITHMETIC_OPERATORS = frozenset({"+", "-", "*", "/"})
@@ -101,6 +115,29 @@ class TypeChecker:
                 return self._check_unary(expression)
             case nodes.Convert():
                 return self._check_convert(expression)
+            # ================================================= #
+            # Ticket 017 - Validacao de PrintExpression
+            #
+            # PrintExpression --> Representa o uso invalido
+            # de print como expressao.
+            #
+            # check_expression() --> Verifica a expressao
+            # interna e registra seus possiveis erros.
+            #
+            # _fail() --> Registra o diagnostico E3010.
+            #
+            # O checker devolve None porque print nao
+            # possui um tipo de retorno utilizavel.
+            # ================================================= #
+            case nodes.PrintExpression():
+                self.check_expression(expression.expression)
+
+                return self._fail(
+                    expression,
+                    ERROR_CODE_PRINT_EXPRESSION,
+                    "print é uma instrução e não pode ser usado como expressão",
+                )
+
         assert_never(expression)
 
     def _check_var_ref(self, reference: nodes.VarRef) -> CliteType | None:
@@ -304,6 +341,20 @@ class ProgramChecker:
             case nodes.While():
                 self._check_condition(command.test)
                 self._check_command(command.body)
+            # ================================================= #
+            # Ticket 017 - Verificacao semantica de Print
+            #
+            # nodes.Print() --> Identifica a instrucao print.
+            # command.expression --> Expressao a ser impressa.
+            # self._expression_type() --> Verifica o tipo da
+            # expressao e registra possiveis erros semanticos.
+            #
+            # O checker nao executa nem imprime valores.
+            # ================================================= #
+
+            case nodes.Print():
+                self._expression_type(command.expression)
+
             case _:
                 assert_never(command)
 

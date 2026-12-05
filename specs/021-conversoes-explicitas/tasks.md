@@ -33,9 +33,9 @@ Nenhuma: parsing e checagem já prontos (#13/#15, research R4). Sem pré-requisi
 
 ## Phase 6: Polish
 
-- [X] T007 [P] [Docs] `docs/01` §7.6 regra 6: `char(x)` aceita `int` **em `[0, 127]` (ASCII, D-22)**; §8: linha "`char(n)` fora de `[0, 127]` é erro `E4004`" — `docs/01-linguagem-clite.md`
-- [X] T008 [P] [Docs] Criar **D-22** no índice e corpo (aceita: `[0, 127]`; rejeitada: imprimível 32–126, inconsistente com escapes) — `docs/05-decisoes.md`
-- [X] T009 [P] [Docs] Registrar `E4004` (execução, posição do `Convert`) na tabela de códigos §3 — `docs/06-casos-dificeis.md`
+- [X] T007 [P] [Docs] `docs/01` §7.6 regra 6: `char(x)` aceita `int` **em `[0, 127]` (ASCII, D-23)**; §8: linha "`char(n)` fora de `[0, 127]` é erro `E4004`" — `docs/01-linguagem-clite.md`
+- [X] T008 [P] [Docs] Criar **D-23** no índice e corpo (aceita: `[0, 127]`; controles por conversão, literais sem escapes) — `docs/05-decisoes.md`
+- [X] T009 [P] [Docs] Registrar `E4004` (execução, posição do `Convert`) na tabela de execução §4 — `docs/06-casos-dificeis.md`
 - [X] T010 [P] [QA] Marcar os 16 itens de `checklists/conversoes.md` com evidência real, item a item (AGENTS §5.5) — `specs/021-conversoes-explicitas/checklists/conversoes.md`
 - [X] T011 [QA] Gate completo e diff mínimo — `Makefile` — `uv run ruff check .`; `uv run mypy src`; `uv run pytest`; `uv run python -m tools.magic_numbers src tests tools scripts`; `git diff --stat main...HEAD`
 

@@ -18,8 +18,8 @@
 
 ## Programa de conferência manual
 
-Arquivo `.clite` temporário. `print` (D-04) ainda não é executável e `clite run`
-(ticket 004) ainda é `E9000`: observe o **estado final** via snapshot.
+Salve o programa abaixo em `meu_teste.clite` e observe o estado final com
+`clite run --dump-state` (ticket 017).
 
 ```text
 int main() {
@@ -35,10 +35,10 @@ int main() {
 Rodar e ver o estado final:
 
 ```bash
-uv run python -c "from pathlib import Path; from clite.parser.parser import Parser; from clite.semantic.checker import check_program; from clite.interpreter.evaluator import Evaluator; p = Parser(Path('meu_teste.clite').read_text(encoding='utf-8')).parse_program(); check_program(p); print(Evaluator().run(p).snapshot())"
+uv run clite run meu_teste.clite --dump-state
 ```
 
-Esperado no snapshot: `i` = `IntValue(3)`, `f` = `FloatValue(2.0)`, `c` = `CharValue('A')`.
+Saída esperada: `c: char = A`, `f: float = 2.0` e `i: int = 3`, uma por linha.
 
 ## Casos de erro (via testes)
 

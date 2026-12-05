@@ -7,6 +7,7 @@ sequência válida antes de classificar o token (Tucker e Noonan, §3.2.2).
 import string
 from collections.abc import Callable
 
+from clite.errors import LexicalError
 from clite.lexer.keywords import KEYWORDS
 from clite.lexer.operators import ISOLATED_PREFIXES, MAX_LEXEME_LENGTH, OPERATORS
 from clite.lexer.tags import Tag
@@ -20,21 +21,9 @@ QUOTE = "'"
 EOF_LEXEME = ""
 INITIAL_LINE = 1
 INITIAL_COLUMN = 1
-ERROR_CODE = "E1001"
 ERROR_CODE_ISOLATED_OPERATOR = "E1002"
 LETTERS = string.ascii_letters
 DIGITS = string.digits
-
-
-class LexicalError(Exception):
-    """Erro léxico com código e posição no fonte (D-12)."""
-
-    def __init__(self, line: int, column: int, message: str, code: str = ERROR_CODE) -> None:
-        self.code = code
-        self.line = line
-        self.column = column
-        self.message = message
-        super().__init__(f"erro {self.code} (linha {line}, coluna {column}): {message}")
 
 
 class Lexer:

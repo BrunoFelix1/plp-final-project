@@ -2,7 +2,7 @@
 
 Tucker §6.2 e Apêndice A.4 (A.9): ``int()``, ``float()`` e ``char()`` convertem
 explicitamente; ``char(n)`` exige ``n`` em ASCII ``[0, 127]`` e fora da faixa é
-``E4004`` na posição da conversão (D-22).
+``E4004`` na posição da conversão (D-23).
 """
 
 import pytest

@@ -11,7 +11,7 @@
 ## Summary
 
 Fechar a faixa de `char(n)` com `E4004` na execução (ASCII `[0, 127]`, futura
-D-22) e consolidar os testes de avaliação de conversões em
+D-23) e consolidar os testes de avaliação de conversões em
 `tests/unit/interpreter/test_casts.py` (arquivo citado na verificação da #21).
 Sem mudança em lexer, parser ou checker.
 
@@ -31,7 +31,7 @@ Sem mudança em lexer, parser ou checker.
 | Princípio | Como este plano cumpre |
 | --- | --- |
 | I. Aprendizado | Conceito exercitado: conversão explícita × coerção implícita; a faixa de `char` como decisão de linguagem |
-| II. Fidelidade à gramática | Sem gramática nova; `docs/01` §7.6/§8, `docs/05` (D-22) e `docs/06` §3 no mesmo PR (FR-005) |
+| II. Fidelidade à gramática | Sem gramática nova; `docs/01` §7.6/§8, `docs/05` (D-23) e `docs/06` §4 no mesmo PR (FR-005) |
 | III. Fatia pequena | Ticket #21 único: 1 arquivo em `src`, 1 teste novo + 1 migração, 3 docs |
 | IV. Teste primeiro | RED: `char(300)`/`char(-1)` → `E4004` falha antes; GREEN: guarda de faixa no `_convert` (T2) |
 | V. Python padrão | Sem dependência nova; `match/case` e constantes nomeadas já no padrão do arquivo |
@@ -45,7 +45,7 @@ Violações: nenhuma.
 src/clite/interpreter/evaluator.py              # faixa + E4004 no _convert
 tests/unit/interpreter/test_casts.py            # novo (comando da issue #21)
 tests/unit/interpreter/test_expression_eval.py  # remove bloco migrado
-docs/01-linguagem-clite.md · docs/05-decisoes.md (D-22) · docs/06-casos-dificeis.md
+docs/01-linguagem-clite.md · docs/05-decisoes.md (D-23) · docs/06-casos-dificeis.md
 ```
 
 **Structure Decision**: a validade de **tipo** é semântica (E3006/D-18); a
@@ -57,8 +57,8 @@ separação de fases (005 evitou duplicar; 018 criou arquivo por fase).
 
 | Pergunta | Resposta | Fonte |
 | --- | --- | --- |
-| Faixa válida de `char(n)`? | ASCII completo `[0, 127]` | decisão registrada → D-22 |
-| Por que não imprimível 32–126? | Proibiria `char(10)` = `\n`, que os escapes dos literais aceitam | `docs/01` §2 |
+| Faixa válida de `char(n)`? | ASCII completo `[0, 127]` | decisão registrada → D-23 |
+| Por que não imprimível 32–126? | Proibiria produzir controles como `char(10)`; literais continuam sem escapes | D-23; `docs/01` §4.3 |
 | Onde o erro é reportado? | `RuntimeCliteError` na posição do nó `Convert` | política D-12 (como E4002/E4003) |
 | O que já existe? | Feliz + `E3006`/`E3007` testados na `main` `a499156` | spec §Assumptions |
 

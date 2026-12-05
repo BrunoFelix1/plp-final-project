@@ -44,6 +44,10 @@
 | Múltiplos arrays | `int a[2], b;` | válido |
 | `main` errado | `void main()` | erro: `main` é `int` |
 | Código após `}` | `int main() {} x = 1;` | erro: fim inesperado |
+| Dois `;` ausentes | `x = 1` e `y = 2` sem `;` | padrão: 1 erro; `--max-errors 2`: 2 erros, em ordem de linha |
+| `else` órfão repetido | `else else else` | termina; cada recuperação consome ≥1 token |
+| Erro no fim do arquivo | `x =` sem mais nada | 1 erro (`}` ausente na mesma posição não repete) |
+| Erro léxico após erro sintático | `x = 2 @` com `--max-errors 5` | erros já coletados + o léxico; encerra |
 
 ## 3. Semântico / tipos
 
@@ -79,7 +83,7 @@
 | Índice negativo | `v[-1]` | `E4003` (expressão válida, execução falha) |
 | Índice no limite | `v[10]` em `int v[10]` | `E4003` |
 | Array vazio | `int v[0]; v[0]` | `E4003` (D-21) |
-| `char` fora da faixa | `char(300)`, `char(-1)` | `E4004` (D-22) |
+| `char` fora da faixa | `char(300)`, `char(-1)` | `E4004` (D-23) |
 | `while` infinito | `while (true) ;` | não trava os testes: use timeout no harness |
 | Truncamento | `7 / 2` | `3` |
 | Divisão negativa | `-7 / 2` | `-3` (trunca em direção a zero) |

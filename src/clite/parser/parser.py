@@ -15,6 +15,8 @@
 # Token	        Guardar categoria, lexema, linha e coluna
 # =========================================================== #
 
+from collections.abc import Callable
+
 from clite.ast.nodes import (
     ArrayDecl,
     ArrayRef,
@@ -31,6 +33,8 @@ from clite.ast.nodes import (
     FloatLiteral,
     If,
     IntLiteral,
+    Print,
+    PrintExpression,
     Program,
     Skip,
     Unary,
@@ -38,17 +42,24 @@ from clite.ast.nodes import (
     VarRef,
     While,
 )
+from clite.errors import ParserError
 from clite.lexer.lexer import Lexer
 from clite.lexer.tags import Tag
 from clite.lexer.tokens import Token
 
 # ================================================= #
 # Constantes do parser
-# Essa constante define o código de erro sintático utilizado pelo parser.
-# os códigos E2xxx correspondem a erros de sintaxe.
 # ================================================= #
 
-SYNTAX_ERROR_CODE = "E2001"
+# Limite padrao de erros: 1 preserva a politica de parar no primeiro (D-12).
+DEFAULT_MAX_ERRORS = 1
+
+# Pontos de sincronizacao do modo panico (D-22): o parser descarta tokens ate
+# um destes. Comando tambem para em inicio de comando; declaracao so em ';'.
+DECLARATION_SYNC_STOPS = frozenset({Tag.RBRACE, Tag.EOF})
+COMMAND_SYNC_STOPS = DECLARATION_SYNC_STOPS | frozenset(
+    {Tag.IDENT, Tag.IF_STATEMENT, Tag.WHILE, Tag.LBRACE, Tag.PRINT}
+)
 
 OR_OPERATORS = frozenset({Tag.LOGICAL_OR})
 AND_OPERATORS = frozenset({Tag.LOGICAL_AND})
@@ -89,20 +100,18 @@ CONVERSION_TYPES: dict[Tag, CliteType] = {
 
 # ================================================= #
 # Erros sintaticos.
-# --> como tratar erros de sintaxe
-# --> Criamos uma classe de erro específica para o parser.
+# --> A classe ParserError vive em clite.errors (raiz CliteError).
 # --> token: o token em que o problema foi identificado.
 # --> message: a descrição do problema
 # ================================================= #
 
 
-class ParserError(Exception):
-    def __init__(self, token: Token, message: str) -> None:
-        self.code = SYNTAX_ERROR_CODE
-        self.line = token.line
-        self.column = token.column
-        self.message = message
-        super().__init__(f"erro {self.code} (linha {self.line}, coluna {self.column}): {message}")
+def syntax_error(token: Token, message: str) -> ParserError:
+    return ParserError(token.line, token.column, message)
+
+
+class _ErrorLimitError(Exception):
+    """Sinal interno: o limite de erros foi atingido, desfaz a pilha toda."""
 
 
 # ================================================= #
@@ -116,9 +125,11 @@ class ParserError(Exception):
 
 
 class Parser:
-    def __init__(self, source: str) -> None:
+    def __init__(self, source: str, max_errors: int = DEFAULT_MAX_ERRORS) -> None:
         self.lexer = Lexer(source)
         self.current = self.lexer.scan()
+        self.max_errors = max_errors
+        self.errors: list[ParserError] = []
 
     # ======================================================================= #
     # Esse método avança para o próximo token.
@@ -133,17 +144,64 @@ class Parser:
     # ======================================================================= #
     def expect(self, tag: Tag) -> Token:
         if self.current.tag != tag:
-            raise ParserError(
+            raise syntax_error(
                 self.current,
                 f"esperado {tag.name}, encontrado {self.current.tag.name}",
             )
         return self.advance()
 
     # ================================================= #
-    # parse_program() --> Reconhece a estrutura completa de um programa CLite.
-    #
+    # Recuperacao de erros em modo panico (Compiladores 4.4, D-22).
+    # --> _record guarda o erro, sem repetir a mesma posicao.
+    # --> _recover tenta uma unidade (declaracao ou comando); se falhar,
+    #     registra, sincroniza e deixa o laco seguir.
+    # --> _synchronize descarta tokens ate um ponto seguro e sempre
+    #     consome ao menos um token, o que garante que o parser termina.
+    # ================================================= #
+    def _record(self, error: ParserError) -> None:
+        position = (error.code, error.line, error.column)
+        if all(position != (e.code, e.line, e.column) for e in self.errors):
+            self.errors.append(error)
+
+    def _recover[T](self, parse_unit: Callable[[], T], stops: frozenset[Tag]) -> T | None:
+        start = self.current
+        try:
+            return parse_unit()
+        except ParserError as error:
+            self._record(error)
+        if len(self.errors) >= self.max_errors:
+            raise _ErrorLimitError
+        self._synchronize(start, stops)
+        return None
+
+    def _synchronize(self, start: Token, stops: frozenset[Tag]) -> None:
+        if self.current is start and self.current.tag != Tag.EOF:
+            self.advance()
+        while self.current.tag not in stops:
+            if self.advance().tag == Tag.SEMICOLON:
+                return
+
+    # ================================================= #
+    # parse_program() --> Levanta o primeiro erro; a lista completa fica
+    # em self.errors (ate max_errors, padrao 1).
     # ================================================= #
     def parse_program(self) -> Program:
+        try:
+            program = self._parse_program()
+        except ParserError as error:
+            self._record(error)
+        except _ErrorLimitError:
+            pass
+        else:
+            if not self.errors:
+                return program
+        raise self.errors[0]
+
+    # ================================================= #
+    # _parse_program() --> Reconhece a estrutura completa de um programa CLite.
+    #
+    # ================================================= #
+    def _parse_program(self) -> Program:
         # ================================================= #
         # parse_declarations() --> Reconhece as declaracoes.
         # parse_commands() --> Reconhece os comandos.
@@ -193,7 +251,8 @@ class Parser:
         declarations: list[Declaration] = []
 
         while self.current.tag in CONVERSION_TYPES:
-            declarations.extend(self.parse_declaration())
+            parsed = self._recover(self.parse_declaration, DECLARATION_SYNC_STOPS)
+            declarations.extend(parsed or [])
 
         return declarations
 
@@ -288,7 +347,9 @@ class Parser:
         commands: list[Command] = []
 
         while self.current.tag not in {Tag.RBRACE, Tag.EOF}:
-            commands.append(self.parse_command())
+            command = self._recover(self.parse_command, COMMAND_SYNC_STOPS)
+            if command is not None:
+                commands.append(command)
 
         return commands
 
@@ -323,8 +384,16 @@ class Parser:
 
         if self.current.tag == Tag.WHILE:
             return self.parse_while()
+        # ================================================= #
+        # Ticket 017 - Reconhecimento do comando Print
+        #
+        # Tag.PRINT --> Identifica a palavra reservada print.
+        # parse_print() --> Processa a instrucao completa.
+        # ================================================= #
+        if self.current.tag == Tag.PRINT:
+            return self.parse_print()
 
-        raise ParserError(self.current, "comando inesperado")
+        raise syntax_error(self.current, "comando inesperado")
 
     # ================================================= #
     # parse_block() --> Reconhece um bloco de comandos.
@@ -461,6 +530,30 @@ class Parser:
         )
 
     # ================================================= #
+    # Ticket 017 - Parser da instrucao Print
+    #
+    # Reconhece a estrutura: print(expressao);
+    #
+    # expect() --> Confirma e consome o token esperado.
+    # parse_expression() --> Constroi a AST da expressao.
+    # Print() --> Cria o no de impressao.
+    # ================================================= #
+
+    def parse_print(self) -> Print:
+        token = self.expect(Tag.PRINT)
+
+        self.expect(Tag.LPAREN)
+        expression = self.parse_expression()
+        self.expect(Tag.RPAREN)
+        self.expect(Tag.SEMICOLON)
+
+        return Print(
+            expression=expression,
+            line=token.line,
+            column=token.column,
+        )
+
+    # ================================================= #
     # parse_while() --> Reconhece estruturas de repeticao.
     # ================================================= #
     # WHILE --> Identifica a palavra reservada while.
@@ -563,7 +656,7 @@ class Parser:
             # Depois de construir a primeira igualdade, o parser verifica se existe outro operador de igualdade.
             # ======================================================================= #
             if self.current.tag in EQUALITY_OPERATORS:
-                raise ParserError(
+                raise syntax_error(
                     self.current,
                     "operadores de igualdade nao podem ser encadeados",
                 )
@@ -588,7 +681,7 @@ class Parser:
             left = Binary(operator.lexeme, left, right, operator.line, operator.column)
 
             if self.current.tag in RELATIONAL_OPERATORS:
-                raise ParserError(
+                raise syntax_error(
                     self.current,
                     "operadores relacionais nao podem ser encadeados",
                 )
@@ -743,6 +836,31 @@ class Parser:
                 )
 
             return VarRef(token.lexeme, token.line, token.column)
+        # ================================================= #
+        # Ticket 017 - Print usado como expressao
+        #
+        # DECISAO ARQUITETURAL:
+        # Embora print nao seja uma expressao valida,
+        # o parser reconhece esta estrutura para
+        # encaminhar a rejeicao ao checker.
+        #
+        # Nao consumir SEMICOLON aqui: ele pertence
+        # ao comando externo, como uma atribuicao.
+        # ================================================= #
+
+        if self.current.tag == Tag.PRINT:
+            token = self.advance()
+
+            self.expect(Tag.LPAREN)
+            expression = self.parse_expression()
+            self.expect(Tag.RPAREN)
+
+            return PrintExpression(
+                expression=expression,
+                line=token.line,
+                column=token.column,
+            )
+
         # ======================================================================= #
         # Tag.LPAREN — Parênteses
         # Esse bloco reconhece: (2 + 3)
@@ -753,7 +871,7 @@ class Parser:
             self.expect(Tag.RPAREN)
             return expression
 
-        raise ParserError(token, f"expressao inesperada: {token.lexeme!r}")
+        raise syntax_error(token, f"expressao inesperada: {token.lexeme!r}")
 
     # ================================================= #
     # Entrada principal --> Esse é o método principal para analisar uma expressão completa.

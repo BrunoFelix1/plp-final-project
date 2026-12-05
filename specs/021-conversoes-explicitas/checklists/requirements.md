@@ -34,8 +34,7 @@
 - 16 de 16 itens verificados contra a spec, `docs/01` §7.6/§8, `docs/05`
   (D-07, D-18), o código da `main` (`a499156`) e o corpo da issue #21.
 - Nenhum item aberto: as duas decisões que exigiam escolha — consolidação em
-  `test_casts.py` e faixa `[0, 127]` (futura D-22) — já foram tomadas com o
+  `test_casts.py` e faixa `[0, 127]` (D-23) — já foram tomadas com o
   usuário nesta sessão.
-- Pendência de ambiente: `git fetch origin` falhou (SSH `publickey`); a branch
-  foi criada a partir da `main` local (`a499156`). Rebasear depois do fetch se
-  o remoto tiver avançado.
+- A pendência inicial de fetch foi resolvida na revisão de 2026-12-05:
+  `main` integrada, com D-22 preservada e faixa de `char` registrada como D-23.

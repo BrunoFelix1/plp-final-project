@@ -224,7 +224,7 @@ as variáveis do programa pertencem ao mesmo mapa de tipos (Apêndice A.3). Essa
    `bool`.
 5. `!` exige `bool`; `-` exige `int` ou `float`.
 6. Conversões explícitas: `int(x)` aceita `float`/`char`; `float(x)` aceita
-   `int`; `char(x)` aceita `int` em `[0, 127]` (ASCII, D-22). `bool(x)` não faz
+   `int`; `char(x)` aceita `int` em `[0, 127]` (ASCII, D-23). `bool(x)` não faz
    parte da semântica do livro e é rejeitada com mensagem clara (ver D-07).
 
 ## 8. Semântica (resumo das regras A.1–A.12)

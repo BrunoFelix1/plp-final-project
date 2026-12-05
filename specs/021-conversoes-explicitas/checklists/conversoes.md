@@ -1,6 +1,6 @@
 # Checklist: Conversões explícitas int/float/char — qualidade dos requisitos
 
-**Spec**: [spec.md](../spec.md) · **Plan**: [plan.md](../plan.md) · **Tasks**: a gerar
+**Spec**: [spec.md](../spec.md) · **Plan**: [plan.md](../plan.md) · **Tasks**: [tasks.md](../tasks.md)
 
 <!--
   REGRA DO PROJETO: meta de 70 linhas; marque [x] apenas com evidência (AGENTS §5.5).
@@ -31,8 +31,8 @@
 
 - [X] CHK007 - FR-004 ("sem mudança de código do checker") é consistente com
       FR-001 (código novo no avaliador)? [Consistency, Spec §FR-001/FR-004]
-- [X] CHK008 - A faixa `[0, 127]` é consistente com os escapes
-      `\t`/`\r`/`\n` de `docs/01` §2? [Consistency, research R1]
+- [X] CHK008 - A faixa `[0, 127]` permite controles por conversão, mantendo
+      literais imprimíveis e sem escapes? [Consistency, D-23; docs/01 §4.3]
 - [X] CHK009 - A separação tipo=semântica/faixa=execução do data-model bate
       com D-12 e com `E4002`/`E4003`? [Consistency, data-model §Erros]
 
@@ -49,7 +49,7 @@
 
 - [X] CHK013 - A premissa "#13/#15 entregam o caminho feliz" está registrada
       de forma falsificável (o que a desmentiria)? [Assumption, Spec §Assumptions]
-- [X] CHK014 - A decisão da faixa (D-22) tem registro obrigatório em
+- [X] CHK014 - A decisão da faixa (D-23) tem registro obrigatório em
       `docs/01`, `docs/05` e `docs/06` no mesmo PR? [Traceability, Spec §FR-005]
 
 ## Qualidade
@@ -63,4 +63,6 @@
   marcar com evidência (`/speckit.implement` lê o estado, não altera marcadores).
 - Traçabilidade: 16/16 itens com referência (≥80% exigido).
 - Verificação item a item concluída em 2026-12-01 contra a implementação
-  (TDD em `tests/unit/interpreter/test_casts.py`, docs D-22 e gate T011).
+  (TDD em `tests/unit/interpreter/test_casts.py`, docs D-23 e gate T011).
+- Revisão de 2026-12-05: CHK008 conferido com o lexer; `char(10)` produz nova
+  linha, mas literais com escapes geram `E1001`. D-22 da recuperação preservada.

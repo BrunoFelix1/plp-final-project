@@ -5,15 +5,14 @@
 ## R1. Faixa válida de `char(n)`
 
 - **Decisão**: ASCII completo, `0 ≤ n ≤ 127`.
-- **Rationale**: cobre exatamente os caracteres que literais `char` já aceitam
-  (imprimíveis + `\t` `\r` `\n`), tem bordas simples de testar (0 e 127) e é um
-  único intervalo fácil de documentar e explicar.
+- **Rationale**: cobre imprimíveis e controles, tem bordas simples de testar
+  (0 e 127) e forma um único intervalo. A conversão pode produzir `char(10)`;
+  literais permanecem imprimíveis e sem escapes (`docs/01` §4.3).
 - **Alternativas consideradas**:
-  - *Imprimível 32–126*: rejeitada — proibiria `char(10)` = `\n`, que os
-    escapes dos literais permitem (inconsistência interna).
-  - *Faixa Unicode*: rejeitada — sem base no livro; `docs/01` §2 define `char`
-    como ASCII.
-- **Registro**: vira **D-22** em `docs/05`; `docs/01` §7.6/§8 e `docs/06` §3 no
+  - *Imprimível 32–126*: rejeitada — impediria a conversão produzir controles
+    como `char(10)` (nova linha).
+  - *Faixa Unicode*: rejeitada — ampliaria o domínio ASCII adotado pela linguagem.
+- **Registro**: vira **D-23** em `docs/05`; `docs/01` §7.6/§8 e `docs/06` §4 no
   mesmo PR (FR-005).
 
 ## R2. Onde validar a faixa

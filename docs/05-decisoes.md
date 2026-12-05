@@ -30,7 +30,8 @@
 | D-19 | `float` recebe `int` | alargamento só na atribuição | Aceita |
 | D-20 | Divisão `float` por zero | `E4002` | Aceita |
 | D-21 | Array de tamanho zero | vazio; todo acesso `E4003` | Aceita |
-| D-22 | Faixa de `char(n)` | ASCII `[0, 127]`; fora é `E4004` | Aceita |
+| D-22 | Recuperação sintática | modo pânico até `--max-errors` (padrão 1) | Aceita |
+| D-23 | Faixa de `char(n)` | ASCII `[0, 127]`; fora é `E4004` | Aceita |
 
 ---
 
@@ -311,18 +312,41 @@ Descartadas.
 
 ---
 
-## D-22 — Faixa de `char(n)`
+## D-22 — Recuperação sintática em modo pânico
+
+D-12 manda o parser parar na primeira falha. Para relatar mais de um erro por
+execução (Compiladores §4.4), o parser aceita `max_errors` (CLI: `--max-errors N`,
+inteiro ≥ 1). O **padrão continua 1**, então D-12 vale sem a flag. Com `N > 1`, ao
+falhar numa declaração ou num comando, descarta tokens até `;` (consumido), `}`,
+EOF ou início de comando (declaração só sincroniza em `;`) e segue. Toda recuperação
+consome ao menos um token, o que garante término. Erro na mesma posição não conta
+duas vezes; erro léxico aborta tudo (o lexer não se recupera).
+
+`parse_program()` levanta o primeiro erro e deixa a lista completa em
+`Parser.errors`; assim os chamadores atuais não mudam.
+
+**Alternativas.** Produções de erro na gramática (poluem `docs/01`); inserir um `;`
+fantasma (esconde o defeito); recuperar dentro de expressões (erros em cascata).
+Descartadas.
+
+**Consequência.** Linhas novas em `docs/06` §2; testes em `tests/unit/test_errors.py`
+(ticket 019).
+
+---
+
+## D-23 — Faixa de `char(n)`
 
 `docs/01` §7.6 define `char(x)` com operando `int`, mas não fixava a faixa; o
 avaliador chamava `chr(n)` e devolvia qualquer ponto de código (ou estourava
 com `ValueError` para negativos). A escolha é ASCII completo, `[0, 127]`: cobre
-os imprimíveis e os controles que os literais já aceitam (`\t`, `\r`, `\n`),
-com bordas simples de testar. Fora da faixa é `E4004` na execução, na posição
-da conversão (política D-12, como `E4002`/`E4003`).
+imprimíveis e controles, com bordas simples de testar. A conversão pode produzir
+controles como `char(10)` (nova linha); literais continuam limitados a caracteres
+imprimíveis e não aceitam escapes (`docs/01` §4.3). Fora da faixa é `E4004` na
+execução, na posição da conversão (política D-12, como `E4002`/`E4003`).
 
-**Alternativas.** Somente imprimível 32–126 (proibiria `char(10)` = `\n`,
-inconsistente com os escapes dos literais); faixa Unicode (sem base no livro —
-`docs/01` §2 define `char` como ASCII). Descartadas.
+**Alternativas.** Somente imprimível 32–126 (limitaria a conversão e impediria
+produzir controles como `char(10)`); faixa Unicode (ampliaria o domínio ASCII
+adotado pela linguagem). Descartadas.
 
 **Consequência.** Linhas em `docs/01` §7.6/§8 e `docs/06` §4; testes em
 `tests/unit/interpreter/test_casts.py`.

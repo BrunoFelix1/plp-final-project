@@ -66,7 +66,7 @@ tipo, para a mudança de execução não regredir o #13.
 
 ### Edge Cases
 
-- `char(0)` e `char(127)` são válidos: faixa é ASCII completo `[0, 127]` (D-22).
+- `char(0)` e `char(127)` são válidos: faixa é ASCII completo `[0, 127]` (D-23).
 - Conversão implícita continua fora da linguagem; `bool()` gera `E3007` (D-07).
 - `E4004` é erro de execução: só ocorre se o checker aceitou o tipo do operando.
 
@@ -82,7 +82,7 @@ tipo, para a mudança de execução não regredir o #13.
 - **FR-004**: `int(true)` e `bool(1)` MUST continuar rejeitados na fase
   semântica (`E3006`/`E3007`), sem mudança de código do checker.
 - **FR-005**: A faixa `[0, 127]` e o código `E4004` MUST ficar registrados em
-  `docs/01` §7.6/§8, `docs/05` (nova decisão D-22) e `docs/06` §3, no mesmo PR.
+  `docs/01` §7.6/§8, `docs/05` (nova decisão D-23) e `docs/06` §4, no mesmo PR.
 
 ### Key Entities
 
@@ -104,8 +104,9 @@ tipo, para a mudança de execução não regredir o #13.
 - #13 e #15 já entregam parsing, checagem e caminho feliz — verificado na `main`
   (`a499156`): `int(3.9)`, `int(-3.9)`, `int('A')`, `float(2)` e `char(66)`
   testados em `test_expression_eval.py`; `E4004` não existe em src/tests.
-- Faixa decidida: ASCII completo `[0, 127]`; alternativa "imprimível 32–126"
-  descartada por inconsistir com os escapes `\t`/`\r`/`\n` aceitos em literais.
+- Faixa decidida: ASCII completo `[0, 127]`, permitindo controles como `char(10)`.
+  Literais continuam imprimíveis e sem escapes (`docs/01` §4.3); a conversão
+  pode produzir controles sem ampliar a sintaxe dos literais (D-23).
 - Testes de conversão de **avaliação** migram de `test_expression_eval.py` para
   `test_casts.py` (refactor revisável); os de parser/semântica ficam onde estão.
 - Nenhuma mudança de gramática: `docs/01` só ganha a faixa e o código do erro.
