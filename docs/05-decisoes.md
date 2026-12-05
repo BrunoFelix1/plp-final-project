@@ -31,6 +31,7 @@
 | D-20 | Divisão `float` por zero | `E4002` | Aceita |
 | D-21 | Array de tamanho zero | vazio; todo acesso `E4003` | Aceita |
 | D-22 | Recuperação sintática | modo pânico até `--max-errors` (padrão 1) | Aceita |
+| D-23 | Faixa de `char(n)` | ASCII `[0, 127]`; fora é `E4004` | Aceita |
 
 ---
 
@@ -330,6 +331,25 @@ Descartadas.
 
 **Consequência.** Linhas novas em `docs/06` §2; testes em `tests/unit/test_errors.py`
 (ticket 019).
+
+---
+
+## D-23 — Faixa de `char(n)`
+
+`docs/01` §7.6 define `char(x)` com operando `int`, mas não fixava a faixa; o
+avaliador chamava `chr(n)` e devolvia qualquer ponto de código (ou estourava
+com `ValueError` para negativos). A escolha é ASCII completo, `[0, 127]`: cobre
+imprimíveis e controles, com bordas simples de testar. A conversão pode produzir
+controles como `char(10)` (nova linha); literais continuam limitados a caracteres
+imprimíveis e não aceitam escapes (`docs/01` §4.3). Fora da faixa é `E4004` na
+execução, na posição da conversão (política D-12, como `E4002`/`E4003`).
+
+**Alternativas.** Somente imprimível 32–126 (limitaria a conversão e impediria
+produzir controles como `char(10)`); faixa Unicode (ampliaria o domínio ASCII
+adotado pela linguagem). Descartadas.
+
+**Consequência.** Linhas em `docs/01` §7.6/§8 e `docs/06` §4; testes em
+`tests/unit/interpreter/test_casts.py`.
 
 ---
 
