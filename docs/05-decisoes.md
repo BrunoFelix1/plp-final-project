@@ -30,6 +30,7 @@
 | D-19 | `float` recebe `int` | alargamento só na atribuição | Aceita |
 | D-20 | Divisão `float` por zero | `E4002` | Aceita |
 | D-21 | Array de tamanho zero | vazio; todo acesso `E4003` | Aceita |
+| D-22 | Recuperação sintática | modo pânico até `--max-errors` (padrão 1) | Aceita |
 
 ---
 
@@ -307,6 +308,28 @@ Descartadas.
 
 **Consequência.** Linha em `docs/06` §4; teste em
 `tests/unit/interpreter/test_arrays.py`.
+
+---
+
+## D-22 — Recuperação sintática em modo pânico
+
+D-12 manda o parser parar na primeira falha. Para relatar mais de um erro por
+execução (Compiladores §4.4), o parser aceita `max_errors` (CLI: `--max-errors N`,
+inteiro ≥ 1). O **padrão continua 1**, então D-12 vale sem a flag. Com `N > 1`, ao
+falhar numa declaração ou num comando, descarta tokens até `;` (consumido), `}`,
+EOF ou início de comando (declaração só sincroniza em `;`) e segue. Toda recuperação
+consome ao menos um token, o que garante término. Erro na mesma posição não conta
+duas vezes; erro léxico aborta tudo (o lexer não se recupera).
+
+`parse_program()` levanta o primeiro erro e deixa a lista completa em
+`Parser.errors`; assim os chamadores atuais não mudam.
+
+**Alternativas.** Produções de erro na gramática (poluem `docs/01`); inserir um `;`
+fantasma (esconde o defeito); recuperar dentro de expressões (erros em cascata).
+Descartadas.
+
+**Consequência.** Linhas novas em `docs/06` §2; testes em `tests/unit/test_errors.py`
+(ticket 019).
 
 ---
 

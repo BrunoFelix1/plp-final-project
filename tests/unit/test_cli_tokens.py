@@ -101,7 +101,7 @@ def test_other_commands_are_still_not_implemented(
     command: str, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     program = tmp_path / "programa.clite"
-    program.write_text("int x;", encoding="utf-8")
+    program.write_text("int main() { int x; }", encoding="utf-8")
     code, out, err = run_cli([command, str(program)], capsys)
     assert code == EXIT_USAGE_ERROR
     assert out == ""

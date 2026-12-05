@@ -13,12 +13,14 @@
 
 import argparse
 import sys
+from collections.abc import Iterable
 from pathlib import Path
 
-from clite.interpreter.evaluator import Evaluator, RuntimeCliteError
-from clite.lexer.lexer import LexicalError, tokenize
+from clite.errors import CliteError, LexicalError, ParserError, RuntimeCliteError
+from clite.interpreter.evaluator import Evaluator
+from clite.lexer.lexer import tokenize
 from clite.lexer.tokens import Token
-from clite.parser.parser import Parser, ParserError
+from clite.parser.parser import DEFAULT_MAX_ERRORS, Parser
 from clite.semantic.checker import check_program
 from clite.values import BoolValue, State, Undef, type_of
 
@@ -37,6 +39,17 @@ EXIT_USAGE_ERROR = 2
 # argparse.ArgumentParser --> Classe do objeto retornado
 # : --> Inicia o bloco de instruções
 # ================================================= #
+def positive_int(text: str) -> int:
+    """Valida ``--max-errors``: inteiro maior ou igual a 1 (ticket 019)."""
+    try:
+        value = int(text)
+    except ValueError:
+        value = 0
+    if value < 1:
+        raise argparse.ArgumentTypeError(f"esperado inteiro >= 1, recebido {text!r}")
+    return value
+
+
 def criar_parser() -> argparse.ArgumentParser:
     # ================================================= #
     # ArgumentParser --> objeto que sabe interpretar os argumentos fornecidos pelo o usuario no terminal
@@ -70,6 +83,13 @@ def criar_parser() -> argparse.ArgumentParser:
         )
 
         subparser.add_argument("arquivo", type=Path)
+        if comando != "tokens":
+            subparser.add_argument(
+                "--max-errors",
+                type=positive_int,
+                default=DEFAULT_MAX_ERRORS,
+                help="recupera-se de erros sintáticos e relata até N (padrão 1)",
+            )
 
         # ================================================= #
         # --dump-state --> Opcao exclusiva do comando run.
@@ -132,24 +152,57 @@ def format_token(token: Token) -> str:
     return f"{token.tag.name} {token.lexeme} {token.line}:{token.column}"
 
 
+def read_source(arquivo: Path) -> str | None:
+    """Lê o fonte; ``None`` (com aviso em stderr) quando não for possível."""
+    try:
+        return arquivo.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        print(f"erro: não foi possível ler o arquivo: {arquivo}", file=sys.stderr)
+        return None
+
+
+def report_errors(errors: Iterable[CliteError]) -> int:
+    """Imprime cada erro no formato único, sem stack trace (ticket 019)."""
+    for error in errors:
+        print(error, file=sys.stderr)
+    return EXIT_PROGRAM_ERROR
+
+
 # ============================================================================================= #
 # Execucao do subcomando tokens
 # run_tokens() --> Le o arquivo e exibe os tokens reconhecidos pelo lexer.
 # ============================================================================================= #
 def run_tokens(arquivo: Path) -> int:
     """Imprime os tokens do arquivo; um erro léxico não deixa saída parcial."""
-    try:
-        source = arquivo.read_text(encoding="utf-8")
-    except (OSError, UnicodeDecodeError):
-        print(f"erro: não foi possível ler o arquivo: {arquivo}", file=sys.stderr)
+    source = read_source(arquivo)
+    if source is None:
         return EXIT_USAGE_ERROR
     try:
         tokens = tokenize(source)
     except LexicalError as error:
-        print(error, file=sys.stderr)
-        return EXIT_PROGRAM_ERROR
+        return report_errors([error])
     for token in tokens:
         print(format_token(token))
+    return EXIT_OK
+
+
+def run_syntax(arquivo: Path, max_errors: int) -> int:
+    """Analisa a sintaxe e relata até ``max_errors`` erros (ticket 019).
+
+    Devolve ``EXIT_OK`` quando a sintaxe está correta, permitindo seguir
+    para a execução de ``run`` ou o aviso dos comandos ainda pendentes.
+    """
+    source = read_source(arquivo)
+    if source is None:
+        return EXIT_USAGE_ERROR
+    parser = Parser(source, max_errors=max_errors)
+    try:
+        parser.parse_program()
+    except ParserError:
+        return report_errors(parser.errors)
+    except LexicalError as error:
+        # O lexer não se recupera: mostra o que já foi coletado e encerra.
+        return report_errors([*parser.errors, error])
     return EXIT_OK
 
 
@@ -287,8 +340,19 @@ def run_program(arquivo: Path, dump_state: bool = False) -> int:
 # vai ser chamado: run_tokens(args.arquivo)
 # ============================================================================================= #
 def executar_comando(args: argparse.Namespace) -> int:
+    """Executa o comando; qualquer erro de programa vira linha única, sem trace."""
+    try:
+        return despachar_comando(args)
+    except CliteError as error:
+        return report_errors([error])
+
+
+def despachar_comando(args: argparse.Namespace) -> int:
     if args.comando == "tokens":
         return run_tokens(args.arquivo)
+    status = run_syntax(args.arquivo, args.max_errors)
+    if status != EXIT_OK:
+        return status
     # ================================================= #
     # Mas por que estamos retornando 2 --> Porque o ticket 004 define que, enquanto os comandos não estiverem implementados, a CLI deverá
     # apresentar: E9000 não implementado, E devolver o código de saída 2.
