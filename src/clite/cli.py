@@ -17,6 +17,7 @@ import sys
 from collections.abc import Iterable
 from pathlib import Path
 
+from clite import __version__
 from clite.ast.nodes import Program
 from clite.ast.printer import to_dict, to_text
 from clite.errors import CliteError, LexicalError, ParserError, RuntimeCliteError
@@ -61,6 +62,12 @@ def criar_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="clite",
         description="Interpretador da linguagem CLite",
+    )
+    parser.add_argument(
+        "--version",
+        action="version",
+        version=f"%(prog)s {__version__}",
+        help="exibe a versão instalada",
     )
     # ================================================= #
     # parser.add_subparsers() é um método da biblio. argparse utilizado para criar subcomandos.

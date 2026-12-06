@@ -8,8 +8,8 @@ O projeto tem um objetivo prioritário: **aprender como uma linguagem de
 programação é construída** — do caractere ao resultado da execução. Cada fase é
 visível, testável e documentada.
 
-> **Status:** planejamento e esqueleto. Nenhuma fase da linguagem foi
-> implementada ainda. Os tickets no board definem a ordem de construção.
+> **Status:** release v1.0.0 preparada. O núcleo e a extensão orientada a
+> objetos estão implementados, documentados e cobertos por testes.
 
 ## O que você vai encontrar
 
@@ -34,7 +34,7 @@ programa.clite → [lexer] → tokens → [parser] → AST → [checker] → [in
 - sistema de tipos A.1–A.6 e semântica A.1–A.12;
 - erros com código, linha e coluna.
 
-**v2 — orientação a objetos** (`docs/02-extensao-oo.md`)
+**Extensão orientada a objetos** (`docs/02-extensao-oo.md`)
 
 - classes com campos e métodos, herança simples (`extends`);
 - `new`, `this`, acesso a campo, chamada de método;
@@ -133,8 +133,8 @@ funcionam, incluindo `make` e os scripts `.specify/scripts/bash/`.
 uv run pre-commit install
 ```
 
-A CLI `clite` será criada no ticket `feat: 004`; até lá, os comandos acima
-validam apenas o esqueleto.
+A CLI `clite` está disponível com `tokens`, `parse`, `check`, `run` e
+`--version`; o roteiro completo está em [`docs/demo.md`](docs/demo.md).
 
 ### Problemas comuns
 
@@ -175,7 +175,7 @@ Sem dependências de runtime: o interpretador usa apenas a biblioteca padrão.
 ├── docs/                     # gramática, arquitetura, decisões, casos difíceis
 ├── examples/                 # programas .clite (criados junto com cada fase)
 ├── jornadas/                 # roteiros HTML de onboarding
-├── src/clite/                # implementação (esqueleto de pacotes)
+├── src/clite/                # implementação do front-end e interpretador
 ├── tests/                    # unidade, conformidade e erros
 ├── specs/                    # artefatos do Spec-Kit
 ├── .specify/                 # constituição, templates e scripts do Spec-Kit

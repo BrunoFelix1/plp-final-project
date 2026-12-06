@@ -1,4 +1,4 @@
-# Manual da linguagem CLite
+# Manual da linguagem CLite v1.0.0
 
 Este manual é um guia de consulta da **CLite v1**, a linguagem didática do
 capítulo 2 de Tucker e Noonan. A gramática normativa e completa está em
@@ -6,10 +6,9 @@ capítulo 2 de Tucker e Noonan. A gramática normativa e completa está em
 escrever e executar programas. A arquitetura das fases está em
 [`03-arquitetura-frontend.md`](03-arquitetura-frontend.md).
 
-> **Escopo:** a v1 implementada tem um programa `int main`, quatro tipos
-> primitivos, arrays fixos, atribuição, blocos, `if`, `while` e expressões.
-> A seção OO no fim descreve o desenho futuro de `docs/02`; seus exemplos não
-> são executáveis na v1.
+> **Escopo:** a release implementada tem um programa `int main`, quatro tipos
+> primitivos, arrays fixos, atribuição, blocos, `if`, `while`, expressões e a
+> extensão OO documentada em `docs/01`.
 
 ## 1. Um programa mínimo
 
@@ -29,7 +28,7 @@ Espaços, tabulações, novas linhas e comentários `// até o fim da linha` sã
 ignorados. Identificadores começam com letra e continuam com letras ou
 dígitos: `contador`, `a1`. Palavras reservadas não podem ser identificadores:
 `int`, `bool`, `float`, `char`, `if`, `else`, `while`, `main`, `print`, além
-das palavras reservadas da futura OO (`class`, `extends`, `new`, `this`,
+das palavras reservadas da OO (`class`, `extends`, `new`, `this`,
 `return`, `void`).
 
 Tipos e literais:
@@ -175,28 +174,26 @@ erro E4001 (linha 1, coluna 27): variável 'x' usada sem valor (undef)
 
 O comando `clite run arquivo.clite` executa o fluxo completo e só chega ao
 interpretador depois do parser e do checker. `tokens` mostra a primeira fase.
-Os subcomandos `parse` e `check` ainda são reservados na CLI e terminam com
-`E9000 não implementado`; para validar um programa hoje, use `run`.
+Os subcomandos `parse` e `check` estão disponíveis para inspeção da AST e
+checagem semântica; `run` executa o programa depois dessas fases.
 
-## 6. Orientação a objetos (CLite-OO, v2 futura)
+## 6. Orientação a objetos (CLite-OO)
 
-`docs/02-extensao-oo.md` é o desenho-alvo, não uma extensão disponível na v1.
-Ele acrescenta `class`, campos, métodos, `extends`, `new`, `this`, `return`,
+`docs/02-extensao-oo.md` registra o desenho e as decisões da extensão. A
+release implementa `class`, campos, métodos, `extends`, `new`, `this`, `return`,
 `void`, acesso por ponto, sobreescrita e despacho dinâmico. Também define
 tipos estático/dinâmico, herança simples e objetos por referência.
 
-O exemplo conceitual abaixo mostra polimorfismo, mas **não deve ser executado
-com a CLI atual**:
+O exemplo abaixo pode ser executado com a CLI atual:
 
 ```c
 class Animal { void fala() { print(0); } }
 class Cachorro extends Animal { void fala() { print(1); } }
-// Após a v2: Animal a; a = new Cachorro(); a.fala(); produziria 1.
+// Animal a; a = new Cachorro(); a.fala(); produz 1.
 ```
 
 Não invente construtores, `null`, sobrecarga, interfaces ou arrays de objetos:
-eles estão fora do desenho. A implementação OO deve atualizar `docs/01` quando
-passar a fazer parte da linguagem aceita.
+eles continuam fora do escopo de `docs/01`.
 
 ## 7. Próximas leituras
 

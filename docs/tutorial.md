@@ -47,8 +47,8 @@ Saída real observada:
 
 O `run` faz léxico, parsing, checagem semântica e execução, imprimindo o valor
 produzido. `tokens` permite estudar o lexer. Os subcomandos `parse` e `check`
-existem na ajuda, mas ainda são reservados e retornam `E9000 não implementado`;
-não os use como validação em um roteiro de execução.
+existem na ajuda: `parse` mostra a AST e `check` valida o programa sem
+executá-lo; ambos podem ser usados como etapas de validação.
 
 ## 3. Exercitar tipos, arrays e controle
 
@@ -133,5 +133,12 @@ git diff --check
 ```
 
 Os exemplos de CLite em `tests/conformance/` são executados com
-`uv run pytest -m conformance`. A extensão OO de `docs/02` é futura; portanto,
-este tutorial não tenta executar os exemplos de classes.
+`uv run pytest -m conformance`. A extensão OO implementada também pode ser
+executada diretamente:
+
+```bash
+uv run clite run examples/oo/polimorfismo.clite
+```
+
+Para o roteiro completo da release, incluindo herança e override, consulte
+[`demo.md`](demo.md).

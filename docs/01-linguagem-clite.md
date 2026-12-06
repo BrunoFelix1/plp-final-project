@@ -7,9 +7,11 @@
 > código divergir daqui, o código está errado — ou este documento precisa de um
 > ticket `docs:` que justifique a mudança.
 >
-> **Status da gramática:** v1 implementada; v2 (OO) em implementação. Este
-> documento descreve a gramática **implementada na `main`**; `docs/02` descreve
-> o desenho-alvo. Cada ticket OO atualiza este arquivo no mesmo PR (§12).
+> **Status da gramática:** congelada para a release **v1.0.0**. Ela descreve a
+> gramática implementada na branch de release, incluindo classes, herança,
+> polimorfismo e sobreescrita. `docs/02` preserva o histórico e as decisões do
+> desenho da extensão OO; qualquer mudança futura exige novo ticket e atualização
+> desta fonte de verdade.
 >
 > Para uma leitura guiada, consulte o [manual da linguagem](manual.md) e o
 > [tutorial](tutorial.md). Eles não substituem esta gramática normativa.
