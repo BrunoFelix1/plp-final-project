@@ -110,6 +110,7 @@ o `uv.lock` versionado.
 
 ```bash
 make check              # lint + tipos + testes (mesmo conjunto do CI)
+uv run pytest --cov --cov-report=term-missing  # cobertura mínima de 85%
 make test               # apenas os testes
 ```
 
@@ -120,6 +121,7 @@ uv run ruff check .
 uv run ruff format --check .
 uv run mypy src
 uv run pytest
+uv run pytest --cov --cov-report=term-missing
 ```
 
 Se você usa **Git Bash** ou **WSL** no Windows, os comandos do Linux/macOS
@@ -186,6 +188,8 @@ Sem dependências de runtime: o interpretador usa apenas a biblioteca padrão.
 Leia [`docs/README.md`](docs/README.md). Atalhos:
 
 - [Gramática e semântica da v1](docs/01-linguagem-clite.md)
+- [Manual da linguagem](docs/manual.md)
+- [Tutorial: do clone ao primeiro programa](docs/tutorial.md)
 - [Extensão orientada a objetos](docs/02-extensao-oo.md)
 - [Arquitetura do front-end](docs/03-arquitetura-frontend.md)
 - [Plano de aprendizado e cronograma](docs/04-plano-de-aprendizado.md)
