@@ -9,10 +9,12 @@ from __future__ import annotations
 
 import operator
 from collections.abc import Callable
-from typing import Any
+from dataclasses import dataclass
+from typing import Any, cast
 
 from clite.ast import nodes
 from clite.errors import RuntimeCliteError
+from clite.symbols import ClassTable, MethodInfo
 from clite.values import (
     ArrayValue,
     BoolValue,
@@ -20,8 +22,10 @@ from clite.values import (
     DefinedValue,
     FloatValue,
     IntValue,
+    ObjectValue,
     State,
     Undef,
+    Value,
     type_of,
 )
 
@@ -31,6 +35,9 @@ ERROR_CODE_DIVISION_BY_ZERO = "E4002"
 ERROR_CODE_INDEX_OUT_OF_RANGE = "E4003"
 ERROR_CODE_CHAR_RANGE = "E4004"
 ERROR_CODE_UNSUPPORTED = "E9000"
+ERROR_CODE_UNDEFINED_FIELD = "E4102"
+ERROR_CODE_MISSING_RETURN = "E4103"
+VOID_CALL_RESULT = 0
 
 # Faixa ASCII aceita por char(n) (docs/01 §7.6, D-23).
 CHAR_ASCII_MIN = 0
@@ -38,7 +45,19 @@ CHAR_ASCII_MAX = 127
 
 # Folhas constantes da AST: viram o valor tipado correspondente.
 Literal = nodes.IntLiteral | nodes.FloatLiteral | nodes.BoolLiteral | nodes.CharLiteral
+RuntimeValue = DefinedValue | ObjectValue
 LITERAL_NODES = (nodes.IntLiteral, nodes.FloatLiteral, nodes.BoolLiteral, nodes.CharLiteral)
+
+
+@dataclass
+class Frame:
+    bindings: dict[str, Value]
+    this: ObjectValue | None = None
+
+
+class _ReturnSignalError(Exception):
+    def __init__(self, value: Value | None) -> None:
+        self.value = value
 
 
 def _truncated_division(dividend: int, divisor: int) -> int:
@@ -84,8 +103,14 @@ SHORT_CIRCUIT_VALUES: dict[str, bool] = {"&&": False, "||": True}
 class Evaluator:
     """Visitante de expressões: devolve ``M(e, sigma)`` sem alterar estado nem AST."""
 
+    def __init__(self) -> None:
+        self._classes = ClassTable()
+        self._frame: Frame | None = None
+
     def run(self, program: nodes.Program) -> State:
         """Executa o programa a partir do estado inicial e devolve o estado final."""
+        self._classes = ClassTable()
+        self._classes.collect(program.classes)
         state = State.initial(program.declarations)
         for command in program.commands:
             self.execute(command, state)
@@ -103,6 +128,13 @@ class Evaluator:
 
             case nodes.Assign():
                 self._assign(command, state)
+
+            case nodes.Return():
+                value = self.evaluate(command.expression, state) if command.expression else None
+                raise _ReturnSignalError(value)
+
+            case nodes.Call():
+                self.evaluate(command.call, state)
 
             case nodes.If():
                 self._if(command, state)
@@ -132,10 +164,10 @@ class Evaluator:
                 if isinstance(value, BoolValue):
                     print(str(value.value).lower())
                 else:
-                    print(value.value)
+                    print(cast(DefinedValue, value).value)
 
             case _:
-                raise NotImplementedError("comando OO ainda não é executável")
+                raise NotImplementedError("comando não executável")
 
     def _if(self, node: nodes.If, state: State) -> None:
         if self._holds(node.test, state):
@@ -145,16 +177,26 @@ class Evaluator:
 
     def _holds(self, test: nodes.Expression, state: State) -> bool:
         """Valor da condição; o checker garante que ela é ``bool`` (E3005)."""
-        return bool(self.evaluate(test, state).value)
+        return bool(cast(DefinedValue, self.evaluate(test, state)).value)
 
     def _assign(self, node: nodes.Assign, state: State) -> None:
         """Avalia a fonte antes de gravar: se ela falha, o alvo não muda."""
         if isinstance(node.target, nodes.ArrayRef):
             self._assign_element(node.target, node.source, state)
             return
-        value = self.evaluate(node.source, state)
+        if isinstance(node.target, nodes.MemberAccess):
+            receiver = self._object(self.evaluate(node.target.receiver, state), node)
+            value = cast(DefinedValue, self.evaluate(node.source, state))
+            receiver.fields[node.target.name] = _widen(
+                value, cast(nodes.CliteType, type_of(receiver.fields[node.target.name]))
+            )
+            return
+        value = cast(DefinedValue, self.evaluate(node.source, state))
         name = node.target.name
-        state.set(name, _widen(value, type_of(state.get(name))))
+        if self._frame is not None and name in self._frame.bindings:
+            self._frame.bindings[name] = _widen(value, cast(nodes.CliteType, type_of(self._frame.bindings[name])))
+        else:
+            state.set(name, _widen(value, cast(nodes.CliteType, type_of(state.get(name)))))
 
     def _assign_element(
         self, target: nodes.ArrayRef, source: nodes.Expression, state: State
@@ -162,10 +204,10 @@ class Evaluator:
         """``v[i] = e``: índice, faixa, fonte e alargamento, nessa ordem (FR-003/FR-005)."""
         array = self._array(target, state)
         index = self._element_index(target, array, state)
-        value = _widen(self.evaluate(source, state), array.element_type)
+        value = _widen(cast(DefinedValue, self.evaluate(source, state)), array.element_type)
         state.set(target.name, array.with_element(index, value))
 
-    def evaluate(self, expression: nodes.Expression, state: State) -> DefinedValue:
+    def evaluate(self, expression: nodes.Expression, state: State) -> RuntimeValue:
         """Valor da expressão no estado; lança ``RuntimeCliteError`` no primeiro erro."""
         if isinstance(expression, LITERAL_NODES):
             return _literal(expression)
@@ -180,6 +222,16 @@ class Evaluator:
                 return self._unary(expression, state)
             case nodes.Convert():
                 return self._convert(expression, state)
+            case nodes.ThisRef():
+                if self._frame is None or self._frame.this is None:
+                    raise _error(expression, "this fora de método")
+                return self._frame.this
+            case nodes.NewObject():
+                return self._new_object(expression)
+            case nodes.MemberAccess():
+                return self._member(expression, state)
+            case nodes.MethodCall():
+                return self._call(expression, state)
             case nodes.PrintExpression():
                 raise RuntimeCliteError(
                     expression.line,
@@ -190,14 +242,91 @@ class Evaluator:
             case _:
                 raise NotImplementedError("expressão OO ainda não é executável")
 
-    def _variable(self, node: nodes.VarRef, state: State) -> DefinedValue:
-        value = state.get(node.name)
+    def _variable(self, node: nodes.VarRef, state: State) -> RuntimeValue:
+        value = (
+            self._frame.bindings[node.name]
+            if self._frame is not None and node.name in self._frame.bindings
+            else state.get(node.name)
+        )
         if isinstance(value, ArrayValue):
             raise _error(node, f"array '{node.name}' exige índice (expressão não checada)")
         if isinstance(value, Undef):
             message = f"variável '{node.name}' usada sem valor (undef)"
             raise _error(node, message, ERROR_CODE_UNDEFINED)
         return value
+
+    def _object(self, value: Value, node: Any) -> ObjectValue:
+        if not isinstance(value, ObjectValue):
+            raise _error(node, "receptor não é objeto")
+        return value
+
+    def _new_object(self, node: nodes.NewObject) -> ObjectValue:
+        info = self._classes.lookup(node.class_name, node.line, node.column)
+        fields: dict[str, Value] = {}
+        for declaration in self._classes.all_fields(info.name):
+            if declaration.size is None:
+                fields[declaration.name] = Undef(declaration.type)
+            else:
+                fields[declaration.name] = ArrayValue(
+                    declaration.type,
+                    tuple(Undef(declaration.type) for _ in range(declaration.size)),
+                )
+        return ObjectValue(info.name, fields)
+
+    def _member(self, node: nodes.MemberAccess, state: State) -> RuntimeValue:
+        obj = self._object(self.evaluate(node.receiver, state), node)
+        value = obj.fields[node.name]
+        if isinstance(value, Undef):
+            raise _error(
+                node, f"campo '{node.name}' usado sem valor (undef)", ERROR_CODE_UNDEFINED_FIELD
+            )
+        return cast(RuntimeValue, value)
+
+    def _method(self, class_name: str, name: str, node: nodes.Expression) -> MethodInfo:
+        current = self._classes.lookup(class_name, node.line, node.column)
+        while True:
+            if name in current.methods:
+                return current.methods[name]
+            if current.ancestor is None:
+                break
+            current = self._classes.lookup(current.ancestor, node.line, node.column)
+        raise _error(node, f"método '{name}' não encontrado")
+
+    def _call(self, node: nodes.MethodCall, state: State) -> RuntimeValue:
+        receiver = (
+            self._frame.this
+            if node.receiver is None and self._frame is not None
+            else self._object(self.evaluate(cast(nodes.Expression, node.receiver), state), node)
+        )
+        if receiver is None:
+            raise _error(node, "chamada sem receptor")
+        method = self._method(receiver.class_name, node.name, node)
+        arguments = [self.evaluate(argument, state) for argument in node.arguments]
+        bindings: dict[str, Value] = {
+            declaration.name: value
+            for declaration, value in zip(method.declaration.parameters, arguments, strict=True)
+        }
+        bindings.update(
+            {
+                declaration.name: _initial_runtime_value(declaration)
+                for declaration in method.declaration.declarations
+            }
+        )
+        previous = self._frame
+        self._frame = Frame(bindings, receiver)
+        try:
+            try:
+                for command in method.declaration.commands:
+                    self.execute(command, state)
+            except _ReturnSignalError as returned:
+                if returned.value is not None:
+                    return cast(RuntimeValue, returned.value)
+                return IntValue(VOID_CALL_RESULT)
+        finally:
+            self._frame = previous
+        if method.return_type != "void":
+            raise _error(node, f"método '{node.name}' terminou sem return", ERROR_CODE_MISSING_RETURN)
+        return IntValue(VOID_CALL_RESULT)
 
     def _read_element(self, node: nodes.ArrayRef, state: State) -> DefinedValue:
         """Lê ``v[i]``; posição ``undef`` é ``E4001`` (docs/01 §8)."""
@@ -209,7 +338,7 @@ class Evaluator:
             raise _error(node, message, ERROR_CODE_UNDEFINED)
         if isinstance(value, ArrayValue):
             raise _error(node, "arrays multidimensionais não existem em CLite (D-11)")
-        return value
+        return cast(DefinedValue, value)
 
     def _array(self, node: nodes.ArrayRef, state: State) -> ArrayValue:
         """Valor do array; o checker garante que o nome é um ``ArrayDecl``."""
@@ -231,18 +360,18 @@ class Evaluator:
     def _binary(self, node: nodes.Binary, state: State) -> DefinedValue:
         if node.op in SHORT_CIRCUIT_VALUES:
             return self._logical(node, state)
-        left = self.evaluate(node.left, state)
-        right = self.evaluate(node.right, state)
+        left = cast(DefinedValue, self.evaluate(node.left, state))
+        right = cast(DefinedValue, self.evaluate(node.right, state))
         if node.op in RELATIONAL_OPERATORS:
             return BoolValue(RELATIONAL_OPERATORS[node.op](left.value, right.value))
         return self._arithmetic(node, left, right)
 
     def _logical(self, node: nodes.Binary, state: State) -> BoolValue:
         """``a && b`` ≡ ``if a then b else false``; ``a || b`` ≡ ``if a then true else b``."""
-        left = self.evaluate(node.left, state)
+        left = cast(BoolValue, self.evaluate(node.left, state))
         if left.value == SHORT_CIRCUIT_VALUES[node.op]:
             return BoolValue(SHORT_CIRCUIT_VALUES[node.op])
-        return BoolValue(bool(self.evaluate(node.right, state).value))
+        return BoolValue(bool(cast(BoolValue, self.evaluate(node.right, state)).value))
 
     def _arithmetic(
         self, node: nodes.Binary, left: DefinedValue, right: DefinedValue
@@ -257,7 +386,7 @@ class Evaluator:
         raise _unchecked(node)
 
     def _unary(self, node: nodes.Unary, state: State) -> DefinedValue:
-        operand = self.evaluate(node.operand, state)
+        operand = cast(DefinedValue, self.evaluate(node.operand, state))
         match node.op, operand:
             case "-", IntValue(value=number):
                 return IntValue(-number)
@@ -268,7 +397,7 @@ class Evaluator:
         raise _unchecked(node)
 
     def _convert(self, node: nodes.Convert, state: State) -> DefinedValue:
-        operand = self.evaluate(node.operand, state)
+        operand = cast(DefinedValue, self.evaluate(node.operand, state))
         match node.target_type, operand:
             case "int", FloatValue(value=number):
                 return IntValue(int(number))  # int() trunca em direção a zero
@@ -300,6 +429,15 @@ def _literal(node: Literal) -> DefinedValue:
             return CharValue(value)
         case _:
             raise NotImplementedError("nó não suportado")
+
+
+def _initial_runtime_value(declaration: nodes.Declaration) -> Value:
+    if isinstance(declaration, nodes.ArrayDecl):
+        return ArrayValue(
+            declaration.type,
+            tuple(Undef(declaration.type) for _ in range(declaration.size)),
+        )
+    return Undef(cast(nodes.CliteType, declaration.type))
 
 
 def _widen(value: DefinedValue, target: nodes.CliteType) -> DefinedValue:

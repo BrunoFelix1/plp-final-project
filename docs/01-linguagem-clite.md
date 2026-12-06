@@ -75,6 +75,7 @@ Comando         → ; | Bloco | Atribuição | ComandoSe | ComandoEnquanto
                  | Chamada ; | return [ Expressão ] ; | print ( Expressão ) ;
 Bloco           → { Comandos }
 Atribuição      → Identificador [ [ Expressão ] ] = Expressão ;
+                 | this . Identificador = Expressão ;
 ComandoSe       → if ( Expressão ) Comando [ else Comando ]
 ComandoEnquanto → while ( Expressão ) Comando
 
@@ -237,7 +238,9 @@ Programa      = Programa(declarações, comandos, classes)
 contém as classes antes do `main`. Os nós carregam posição (`line`, `column`) e
 são `dataclass(frozen=True)`; as coleções são tuplas. A tabela de símbolos
 derivada (`ClassInfo`/`MethodInfo`) registra ancestralidade, campos e assinaturas,
-sem executar ou checar expressões OO nesta etapa.
+sem executar ou checar expressões OO nesta etapa; a execução dos campos, `this` e
+chamadas descrita na §8 já está implementada, enquanto despacho dinâmico e
+checagem OO completa permanecem fora deste ticket.
 
 Nesta notação, `declarações` e `comandos` são campos do nó `Programa`, não
 produções da gramática concreta. `Conversão` representa `Tipo ( Expressão )` e
@@ -283,6 +286,13 @@ as variáveis do programa pertencem ao mesmo mapa de tipos (Apêndice A.3). Essa
 - Conversões: `char(n)` com `n` fora de `[0, 127]` é erro `E4004` na conversão.
 - `=` é atribuição, `==` é igualdade. Confundir os dois gera erro sintático,
   não comportamento silencioso.
+- `new C()` cria uma instância com campos próprios e herdados inicializados como
+  `undef`; ler um campo indefinido produz `E4102`.
+- Objetos têm identidade: atribuir uma referência copia o alias, e uma escrita
+  em campo é observável por todos os aliases.
+- Métodos executam em um frame com parâmetros, locais e `this`. `return` encerra
+  a chamada; método não-`void` que chega ao fim produz `E4103`. A resolução é
+  estática na classe do objeto (sem despacho dinâmico).
 
 ## 9. O que o núcleo **não** tem
 
