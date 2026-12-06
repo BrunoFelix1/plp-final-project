@@ -100,6 +100,14 @@ para a extensão descrita em `docs/02`.
 | Aliasing de objeto | `a = c; a.pernas = 3;` | muda também `c.pernas` |
 | Campo `undef` | `print(c.pernas);` após `new` | `E4102` |
 | Método sem `return` | caminho que cai no fim | `E4103` |
+| Construtor implícito | classe sem construtor; `new C()` | válido; campos iniciam `undef` |
+| Construtor com parâmetros | `new Ponto(1, 2)` | inicializa e altera estado observável |
+| Nome inválido | construtor com nome diferente da classe | `E3111` |
+| Construtor duplicado | duas declarações na mesma classe | `E3112` |
+| Argumento incompatível | aridade/tipo incorreto em `new C(...)` | `E3113` |
+| Retorno em construtor | `return 1;` no corpo | `E3114` |
+| Chamada indevida | `obj.C();` | `E3115` |
+| Superclasse sem construtor vazio | `class B extends A` com `A` só parametrizada | `E3116` |
 
 ## 5. Como testar
 

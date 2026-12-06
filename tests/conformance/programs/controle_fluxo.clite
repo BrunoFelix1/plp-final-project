@@ -1,0 +1,9 @@
+int main() {
+    int i, soma;
+    i = 1;
+    soma = 0;
+    while (i <= 5) {
+        soma = soma + i;
+        i = i + 1;
+    }
+}

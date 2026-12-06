@@ -94,6 +94,7 @@ Leitura: Tucker 2.5–2.6 (semântica), 6.3; Apêndice A.3–A.4.
 | # | Ticket | Conceito |
 | --- | --- | --- |
 | 026 | gramática e tipos de CLite-OO | projeto de linguagem |
+| 039 | revisão do professor: construtores e oráculos de teste | governança e qualidade |
 | 027 | lexer/parser de classes | extensão incremental |
 | 028 | AST e hierarquia de classes | tabela de símbolos com herança |
 | 029 | `new`, campos, `this`, chamadas | modelo de objetos |

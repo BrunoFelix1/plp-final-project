@@ -14,6 +14,8 @@ EXPECTED_LINE = 1
 EXPECTED_ASSIGN_COLUMN = 25
 EXPECTED_FLOAT_ASSIGN_COLUMN = 27
 EXPECTED_CONDITION_COLUMN = 18
+UNDECLARED_LINE = 2
+UNDECLARED_COLUMN = 3
 
 
 def _check(source: str) -> list[SemanticError]:
@@ -154,3 +156,15 @@ def test_atribuicao_nao_declarada() -> None:
 
     assert len(errors) == EXPECTED_ONE
     assert errors[0].code == "E3001"
+
+
+def test_atribuicao_nao_declarada_informa_posicao_e_mensagem() -> None:
+    errors = _check("int main() {\n  ausente = 1;\n}")
+
+    assert len(errors) == EXPECTED_ONE
+    assert (errors[0].code, errors[0].line, errors[0].column) == (
+        "E3001",
+        UNDECLARED_LINE,
+        UNDECLARED_COLUMN,
+    )
+    assert "variável 'ausente' não declarada" in str(errors[0])
