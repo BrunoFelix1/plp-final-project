@@ -30,6 +30,7 @@ from clite.ast.nodes import (
     ClassDecl,
     CliteType,
     Command,
+    ConstructorDecl,
     Convert,
     Declaration,
     Expression,
@@ -266,8 +267,12 @@ class Parser:
             self.advance()
             parent = self.expect(Tag.IDENT).lexeme
         self.expect(Tag.LBRACE)
-        members: list[FieldDecl | MethodDecl] = []
+        members: list[FieldDecl | MethodDecl | ConstructorDecl] = []
         while self.current.tag != Tag.RBRACE:
+            if self.current.tag == Tag.IDENT and self._lookahead_is(Tag.LPAREN):
+                constructor_name = self.expect(Tag.IDENT)
+                members.append(self.parse_constructor(constructor_name))
+                continue
             member_type = self.parse_type(allow_void=True)
             member_name = self.expect(Tag.IDENT)
             if self.current.tag == Tag.LPAREN:
@@ -316,6 +321,33 @@ class Parser:
         return MethodDecl(
             name.lexeme,
             return_type,
+            tuple(parameters),
+            tuple(declarations),
+            tuple(commands),
+            name.line,
+            name.column,
+        )
+
+    def parse_constructor(self, name: Token) -> ConstructorDecl:
+        self.expect(Tag.LPAREN)
+        parameters: list[Parameter] = []
+        if self.current.tag != Tag.RPAREN:
+            while True:
+                parameter_type = self.parse_type()
+                parameter = self.expect(Tag.IDENT)
+                parameters.append(
+                    Parameter(parameter.lexeme, parameter_type, parameter.line, parameter.column)
+                )
+                if self.current.tag != Tag.COMMA:
+                    break
+                self.advance()
+        self.expect(Tag.RPAREN)
+        self.expect(Tag.LBRACE)
+        declarations = self.parse_declarations()
+        commands = self.parse_commands()
+        self.expect(Tag.RBRACE)
+        return ConstructorDecl(
+            name.lexeme,
             tuple(parameters),
             tuple(declarations),
             tuple(commands),
@@ -1023,8 +1055,11 @@ class Parser:
             self.advance()
             class_name = self.expect(Tag.IDENT)
             self.expect(Tag.LPAREN)
+            arguments = self.parse_arguments()
             self.expect(Tag.RPAREN)
-            return self.parse_postfix(NewObject(class_name.lexeme, token.line, token.column))
+            return self.parse_postfix(
+                NewObject(class_name.lexeme, tuple(arguments), token.line, token.column)
+            )
         # ================================================= #
         # Ticket 017 - Print usado como expressao
         #

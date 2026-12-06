@@ -1,12 +1,13 @@
 # Especificação — feat: 028
 
 ## Objetivo
-Representar classes e construir uma tabela semântica imutável para herança, campos e assinaturas.
+Representar classes e construir uma tabela semântica imutável para herança,
+campos, construtores e assinaturas.
 
 ## Critérios verificáveis
 | ID | Critério |
 | --- | --- |
-| C1 | `ClassInfo` expõe nome, ancestral, campos, métodos e `MethodInfo` expõe assinatura. |
+| C1 | `ClassInfo` expõe nome, ancestral, campos, métodos, construtor e `MethodInfo`/`ConstructorInfo` expõem assinaturas. |
 | C2 | Classes duplicadas, ciclos, campos duplicados/ocultos e métodos duplicados produzem E3101–E3104. |
 | C3 | A tabela sobe ancestrais e lista campos visíveis herdados, sem alterar a AST. |
 | C4 | AST e sequências de membros continuam `dataclass(frozen=True)`/tuplas. |
