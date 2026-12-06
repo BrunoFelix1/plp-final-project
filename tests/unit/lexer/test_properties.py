@@ -8,6 +8,13 @@ só produz token ou E1xxx, e o maior casamento mantém os compostos inteiros
 
 import itertools
 
+from hypothesis import given
+from hypothesis import strategies as st
+
+from clite.errors import LexicalError
+from clite.lexer.lexer import INITIAL_COLUMN, INITIAL_LINE, tokenize
+from clite.lexer.operators import OPERATORS
+from clite.lexer.tags import Tag
 from conftest import (
     LEXEMES,
     MAX_LEXEMES_PER_SOURCE,
@@ -17,13 +24,6 @@ from conftest import (
     SEPARATORS,
     SINGLE_SPACE,
 )
-from hypothesis import given
-from hypothesis import strategies as st
-
-from clite.errors import LexicalError
-from clite.lexer.lexer import INITIAL_COLUMN, INITIAL_LINE, tokenize
-from clite.lexer.operators import OPERATORS
-from clite.lexer.tags import Tag
 
 # Contextos que não fundem com o operador nem provocam erro colateral.
 SAFE_PREFIXES = ["", "x", "1", "int ", "'a' ", "3.14 ", "("]
