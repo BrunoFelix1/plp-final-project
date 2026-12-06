@@ -21,6 +21,8 @@ from typing import Literal
 
 # Tipos primitivos declaráveis na v1 (docs/01 §6); a restrição é estática.
 CliteType = Literal["int", "float", "char", "bool"]
+TypeName = str
+ReturnType = CliteType | Literal["void"] | str
 
 
 @dataclass(frozen=True)
@@ -114,7 +116,7 @@ class VarDecl:
     """Declaração de variável simples, ex.: ``int x;``."""
 
     name: str
-    type: CliteType
+    type: TypeName
     line: int = 0
     column: int = 0
 
@@ -134,6 +136,43 @@ class ArrayDecl:
 class Skip:
     """Comando vazio ``;``: presente como estrutura, sem efeito."""
 
+    line: int = 0
+    column: int = 0
+
+
+@dataclass(frozen=True)
+class Parameter:
+    name: str
+    type: TypeName
+    line: int = 0
+    column: int = 0
+
+
+@dataclass(frozen=True)
+class FieldDecl:
+    name: str
+    type: CliteType
+    size: int | None = None
+    line: int = 0
+    column: int = 0
+
+
+@dataclass(frozen=True)
+class MethodDecl:
+    name: str
+    return_type: ReturnType
+    parameters: tuple[Parameter, ...]
+    declarations: tuple[Declaration, ...]
+    commands: tuple[Command, ...]
+    line: int = 0
+    column: int = 0
+
+
+@dataclass(frozen=True)
+class ClassDecl:
+    name: str
+    extends: str | None
+    members: tuple[FieldDecl | MethodDecl, ...]
     line: int = 0
     column: int = 0
 
@@ -190,6 +229,50 @@ class PrintExpression:
 
 
 @dataclass(frozen=True)
+class ThisRef:
+    line: int = 0
+    column: int = 0
+
+
+@dataclass(frozen=True)
+class NewObject:
+    class_name: str
+    line: int = 0
+    column: int = 0
+
+
+@dataclass(frozen=True)
+class MemberAccess:
+    receiver: Expression
+    name: str
+    line: int = 0
+    column: int = 0
+
+
+@dataclass(frozen=True)
+class MethodCall:
+    name: str
+    arguments: tuple[Expression, ...]
+    receiver: Expression | None = None
+    line: int = 0
+    column: int = 0
+
+
+@dataclass(frozen=True)
+class Return:
+    expression: Expression | None = None
+    line: int = 0
+    column: int = 0
+
+
+@dataclass(frozen=True)
+class Call:
+    call: MethodCall
+    line: int = 0
+    column: int = 0
+
+
+@dataclass(frozen=True)
 class Block:
     """Sequência de comandos; não cria escopo (D-06)."""
 
@@ -202,7 +285,7 @@ class Block:
 class Assign:
     """Atribuição: alvo é variável simples ou elemento de array."""
 
-    target: VarRef | ArrayRef
+    target: VarRef | ArrayRef | MemberAccess
     source: Expression
     line: int = 0
     column: int = 0
@@ -237,6 +320,7 @@ class Program:
     commands: tuple[Command, ...]
     line: int = 0
     column: int = 0
+    classes: tuple[ClassDecl, ...] = ()
 
 
 # Aliases de união: só tipos, sem lógica (D-02). Consumidores recebem uniões
@@ -250,7 +334,7 @@ class Program:
 # -->  Essa alteração serve para que o checker consiga receber a construção inválida como parte da AST.
 # ================================================= #
 Declaration = VarDecl | ArrayDecl
-Command = Skip | Block | Assign | If | While | Print
+Command = Skip | Block | Assign | If | While | Print | Return | Call
 
 Expression = (
     VarRef
@@ -263,4 +347,8 @@ Expression = (
     | BoolLiteral
     | CharLiteral
     | PrintExpression
+    | ThisRef
+    | NewObject
+    | MemberAccess
+    | MethodCall
 )

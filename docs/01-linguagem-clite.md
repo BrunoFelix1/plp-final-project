@@ -58,12 +58,21 @@ array, os externos são a metanotação de “opcional”. Não existem colchete
 duplos na linguagem.
 
 ```ebnf
-Programa        → int main ( ) { Declarações Comandos }
+Programa        → { DeclaraçãoClasse } int main ( ) { Declarações Comandos }
+DeclaraçãoClasse → class Identificador [ extends Identificador ] { { Membro } }
+Membro          → DeclaraçãoCampo | DeclaraçãoMétodo
+DeclaraçãoCampo → Tipo Identificador [ [ Inteiro ] ] { , Identificador [ [ Inteiro ] ] } ;
+DeclaraçãoMétodo → TipoRetorno Identificador ( Parâmetros ) { Declarações Comandos }
+TipoRetorno     → Tipo | void
+Tipo            → int | bool | float | char | Identificador
+Parâmetros      → [ Parâmetro { , Parâmetro } ]
+Parâmetro       → Tipo Identificador
 Declarações     → { Declaração }
 Declaração      → Tipo Identificador [ [ Inteiro ] ] { , Identificador [ [ Inteiro ] ] } ;
 Tipo            → int | bool | float | char
 Comandos        → { Comando }
 Comando         → ; | Bloco | Atribuição | ComandoSe | ComandoEnquanto
+                 | Chamada ; | return [ Expressão ] ; | print ( Expressão ) ;
 Bloco           → { Comandos }
 Atribuição      → Identificador [ [ Expressão ] ] = Expressão ;
 ComandoSe       → if ( Expressão ) Comando [ else Comando ]
@@ -81,8 +90,10 @@ Termo           → Fator { OpMult Fator }
 OpMult          → * | / | %
 Fator           → [ OpUn ] Primário
 OpUn            → - | !
-Primário        → Identificador [ [ Expressão ] ] | Literal | ( Expressão )
-                | Tipo ( Expressão )
+Primário        → Identificador [ [ Expressão ] ] | this | new Identificador ( )
+                 | Literal | ( Expressão ) | Tipo ( Expressão )
+Pósfixo         → Primário { . Identificador [ ( Argumentos ) ] }
+Argumentos      → [ Expressão { , Expressão } ]
 
 Identificador   → Letra { Letra | Dígito }
 Letra           → a | … | z | A | … | Z
@@ -140,7 +151,7 @@ com `//` e vão até o fim da linha (convenção de C++).
 | Identificadores | letra seguida de letras/dígitos: `x`, `contador`, `a1` |
 | Literais | inteiro (`42`), float (`3.14`), booleano (`true`), caractere (`'a'`) |
 | Operadores |  `&&` `=` `==` `!=` `<` `<=` `>` `>=` `+` `-` `*` `/` `%` `!` `[` `]` `\|\|` |
-| Pontuação | `;` `,` `{` `}` `(` `)` |
+| Pontuação | `;` `,` `{` `}` `(` `)` `.` |
 
 Na tabela, **token** é a categoria reconhecida pelo lexer e **lexema** é o texto
 concreto que pertence a essa categoria. `main` é **reservada em CLite** (difere
@@ -194,12 +205,18 @@ de projeto herdada de Ada que evita o bug silencioso de C.
 
 ```text
 Programa      = Programa(declarações, comandos)
+               | Programa(classes, declarações, comandos)
 Declaração    = VarDecl(nome, tipo) | ArrayDecl(nome, tipo, tamanho)
 Comando       = Skip | Bloco(Comandos) | Atribuição(alvo, fonte)
               | Condicional(teste, então, senão?) | Laço(teste, corpo)
 Expressão     = VarRef(nome) | ArrayRef(nome, índice) | Valor
               | Binário(op, esq, dir) | Unário(op, termo)
               | Conversão(tipo, termo)
+Classe        = ClassDecl(nome, extends?, membros)
+Membro        = FieldDecl(nome, tipo, tamanho?) | MethodDecl(nome, retorno, parâmetros, declarações, comandos)
+Expressão     = ... | ThisRef | NewObject(classe) | MemberAccess(receptor, nome)
+               | MethodCall(nome, argumentos, receptor?)
+Comando       = ... | Return(expressão?) | Call(chamada)
 Valor         = IntValor | FloatValor | BoolValor | CharValor
 ```
 

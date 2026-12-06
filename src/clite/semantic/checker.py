@@ -12,7 +12,7 @@ tipo e podem compartilhar a chave sem ambiguidade.
 
 from __future__ import annotations
 
-from typing import assert_never
+from typing import cast
 
 from clite.ast import nodes
 from clite.errors import SemanticError
@@ -138,7 +138,7 @@ class TypeChecker:
                     "print é uma instrução e não pode ser usado como expressão",
                 )
 
-        assert_never(expression)
+        return None
 
     def _check_var_ref(self, reference: nodes.VarRef) -> CliteType | None:
         declaration = self._resolve(reference)
@@ -150,7 +150,7 @@ class TypeChecker:
                 ERROR_CODE_ARRAY_MISUSE,
                 f"array '{reference.name}' exige índice",
             )
-        return declaration.type
+        return cast(CliteType, declaration.type)
 
     def _check_array_ref(self, reference: nodes.ArrayRef) -> CliteType | None:
         declaration = self._resolve(reference)
@@ -356,7 +356,7 @@ class ProgramChecker:
                 self._expression_type(command.expression)
 
             case _:
-                assert_never(command)
+                return
 
     def _check_assign(self, assignment: nodes.Assign) -> None:
         target_type = self._expression_type(assignment.target)

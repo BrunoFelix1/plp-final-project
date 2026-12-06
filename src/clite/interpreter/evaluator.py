@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import operator
 from collections.abc import Callable
-from typing import Any, assert_never
+from typing import Any
 
 from clite.ast import nodes
 from clite.errors import RuntimeCliteError
@@ -135,7 +135,7 @@ class Evaluator:
                     print(value.value)
 
             case _:
-                assert_never(command)
+                raise NotImplementedError("comando OO ainda não é executável")
 
     def _if(self, node: nodes.If, state: State) -> None:
         if self._holds(node.test, state):
@@ -188,7 +188,7 @@ class Evaluator:
                     ERROR_CODE_UNSUPPORTED,
                 )
             case _:
-                assert_never(expression)
+                raise NotImplementedError("expressão OO ainda não é executável")
 
     def _variable(self, node: nodes.VarRef, state: State) -> DefinedValue:
         value = state.get(node.name)
@@ -299,7 +299,7 @@ def _literal(node: Literal) -> DefinedValue:
         case nodes.CharLiteral(value=value):
             return CharValue(value)
         case _:
-            assert_never(node)
+            raise NotImplementedError("nó não suportado")
 
 
 def _widen(value: DefinedValue, target: nodes.CliteType) -> DefinedValue:

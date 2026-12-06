@@ -16,6 +16,7 @@
 # =========================================================== #
 
 from collections.abc import Callable
+from typing import cast
 
 from clite.ast.nodes import (
     ArrayDecl,
@@ -24,19 +25,29 @@ from clite.ast.nodes import (
     Binary,
     Block,
     BoolLiteral,
+    Call,
     CharLiteral,
+    ClassDecl,
     CliteType,
     Command,
     Convert,
     Declaration,
     Expression,
+    FieldDecl,
     FloatLiteral,
     If,
     IntLiteral,
+    MemberAccess,
+    MethodCall,
+    MethodDecl,
+    NewObject,
+    Parameter,
     Print,
     PrintExpression,
     Program,
+    Return,
     Skip,
+    ThisRef,
     Unary,
     VarDecl,
     VarRef,
@@ -58,7 +69,7 @@ DEFAULT_MAX_ERRORS = 1
 # um destes. Comando tambem para em inicio de comando; declaracao so em ';'.
 DECLARATION_SYNC_STOPS = frozenset({Tag.RBRACE, Tag.EOF})
 COMMAND_SYNC_STOPS = DECLARATION_SYNC_STOPS | frozenset(
-    {Tag.IDENT, Tag.IF_STATEMENT, Tag.WHILE, Tag.LBRACE, Tag.PRINT}
+    {Tag.IDENT, Tag.THIS, Tag.IF_STATEMENT, Tag.WHILE, Tag.LBRACE, Tag.PRINT, Tag.RETURN}
 )
 
 OR_OPERATORS = frozenset({Tag.LOGICAL_OR})
@@ -209,6 +220,9 @@ class Parser:
         # Essas duas etapas constroem as listas utilizadas
         # para formar o no Program da AST.
         # ================================================= #
+        classes: list[ClassDecl] = []
+        while self.current.tag == Tag.CLASS:
+            classes.append(self.parse_class())
         start_token = self.expect(Tag.INT)
         # ================================================= #
         # expect() --> Verifica se o proximo token corresponde
@@ -231,6 +245,82 @@ class Parser:
             commands=tuple(commands),
             line=start_token.line,
             column=start_token.column,
+            classes=tuple(classes),
+        )
+
+    def parse_type(self, allow_void: bool = False) -> str:
+        primitive = {Tag.INT: "int", Tag.FLOAT: "float", Tag.CHAR: "char", Tag.BOOL: "bool"}
+        if self.current.tag in primitive:
+            return primitive[self.advance().tag]
+        if allow_void and self.current.tag == Tag.VOID:
+            self.advance()
+            return "void"
+        token = self.expect(Tag.IDENT)
+        return token.lexeme
+
+    def parse_class(self) -> ClassDecl:
+        start = self.expect(Tag.CLASS)
+        name = self.expect(Tag.IDENT)
+        parent: str | None = None
+        if self.current.tag == Tag.EXTENDS:
+            self.advance()
+            parent = self.expect(Tag.IDENT).lexeme
+        self.expect(Tag.LBRACE)
+        members: list[FieldDecl | MethodDecl] = []
+        while self.current.tag != Tag.RBRACE:
+            member_type = self.parse_type(allow_void=True)
+            member_name = self.expect(Tag.IDENT)
+            if self.current.tag == Tag.LPAREN:
+                members.append(self.parse_method(member_type, member_name))
+            else:
+                if member_type == "void":
+                    raise syntax_error(member_name, "esperava membro, encontrou void")
+                members.extend(self.parse_fields(member_type, member_name))
+        self.expect(Tag.RBRACE)
+        return ClassDecl(name.lexeme, parent, tuple(members), start.line, start.column)
+
+    def parse_fields(self, type_name: str, first: Token) -> list[FieldDecl]:
+        fields: list[FieldDecl] = []
+        while True:
+            size: int | None = None
+            if self.current.tag == Tag.LBRACKET:
+                self.advance()
+                size = int(self.expect(Tag.INT_LITERAL).lexeme)
+                self.expect(Tag.RBRACKET)
+            fields.append(FieldDecl(first.lexeme, type_name, size, first.line, first.column))  # type: ignore[arg-type]
+            if self.current.tag != Tag.COMMA:
+                break
+            self.advance()
+            first = self.expect(Tag.IDENT)
+        self.expect(Tag.SEMICOLON)
+        return fields
+
+    def parse_method(self, return_type: str, name: Token) -> MethodDecl:
+        self.expect(Tag.LPAREN)
+        parameters: list[Parameter] = []
+        if self.current.tag != Tag.RPAREN:
+            while True:
+                parameter_type = self.parse_type()
+                parameter = self.expect(Tag.IDENT)
+                parameters.append(
+                    Parameter(parameter.lexeme, parameter_type, parameter.line, parameter.column)
+                )
+                if self.current.tag != Tag.COMMA:
+                    break
+                self.advance()
+        self.expect(Tag.RPAREN)
+        self.expect(Tag.LBRACE)
+        declarations = self.parse_declarations()
+        commands = self.parse_commands()
+        self.expect(Tag.RBRACE)
+        return MethodDecl(
+            name.lexeme,
+            return_type,
+            tuple(parameters),
+            tuple(declarations),
+            tuple(commands),
+            name.line,
+            name.column,
         )
 
     # ================================================= #
@@ -250,7 +340,9 @@ class Parser:
     def parse_declarations(self) -> list[Declaration]:
         declarations: list[Declaration] = []
 
-        while self.current.tag in CONVERSION_TYPES:
+        while self.current.tag in CONVERSION_TYPES or (
+            self.current.tag == Tag.IDENT and self._lookahead_is(Tag.IDENT)
+        ):
             parsed = self._recover(self.parse_declaration, DECLARATION_SYNC_STOPS)
             declarations.extend(parsed or [])
 
@@ -270,8 +362,7 @@ class Parser:
     # VarDecl quanto ArrayDecl.
     # ================================================= #
     def parse_declaration(self) -> list[Declaration]:
-        type_token = self.advance()
-        variable_type = CONVERSION_TYPES[type_token.tag]
+        variable_type = self.parse_type()
 
         declarations: list[Declaration] = []
         declaration: Declaration
@@ -305,7 +396,7 @@ class Parser:
 
                 declaration = ArrayDecl(
                     name=name_token.lexeme,
-                    type=variable_type,
+                    type=cast(CliteType, variable_type),
                     size=int(size_token.lexeme),
                     line=name_token.line,
                     column=name_token.column,
@@ -320,7 +411,7 @@ class Parser:
             else:
                 declaration = VarDecl(
                     name=name_token.lexeme,
-                    type=variable_type,
+                    type=cast(CliteType, variable_type),
                     line=name_token.line,
                     column=name_token.column,
                 )
@@ -377,7 +468,16 @@ class Parser:
             return self.parse_block()
 
         if self.current.tag == Tag.IDENT:
+            if self._starts_call():
+                expression = self.parse_expression()
+                if not isinstance(expression, MethodCall):
+                    raise syntax_error(self.current, "esperava chamada, encontrou expressão")
+                self.expect(Tag.SEMICOLON)
+                return Call(expression, expression.line, expression.column)
             return self.parse_assignment()
+
+        if self.current.tag == Tag.RETURN:
+            return self.parse_return()
 
         if self.current.tag == Tag.IF_STATEMENT:
             return self.parse_if()
@@ -394,6 +494,53 @@ class Parser:
             return self.parse_print()
 
         raise syntax_error(self.current, "comando inesperado")
+
+    def _lookahead_is(self, tag: Tag) -> bool:
+        state = (self.lexer._index, self.lexer._line, self.lexer._column)
+        token = self.lexer.scan()
+        self.lexer._index, self.lexer._line, self.lexer._column = state
+        return token.tag == tag
+
+    def _starts_call(self) -> bool:
+        state = (self.lexer._index, self.lexer._line, self.lexer._column)
+        token = self.lexer.scan()
+        if token.tag == Tag.LPAREN:
+            result = True
+        elif token.tag == Tag.DOT:
+            self.lexer.scan()
+            result = self.lexer.scan().tag == Tag.LPAREN
+        else:
+            result = False
+        self.lexer._index, self.lexer._line, self.lexer._column = state
+        return result
+
+    def parse_return(self) -> Return:
+        token = self.expect(Tag.RETURN)
+        expression = None if self.current.tag == Tag.SEMICOLON else self.parse_expression()
+        self.expect(Tag.SEMICOLON)
+        return Return(expression, token.line, token.column)
+
+    def parse_call_command(self) -> Call:
+        call = self.parse_call()
+        self.expect(Tag.SEMICOLON)
+        return Call(call, call.line, call.column)
+
+    def parse_call(self) -> MethodCall:
+        name = self.expect(Tag.IDENT)
+        self.expect(Tag.LPAREN)
+        args = self.parse_arguments()
+        self.expect(Tag.RPAREN)
+        return MethodCall(name.lexeme, tuple(args), None, name.line, name.column)
+
+    def parse_arguments(self) -> list[Expression]:
+        args: list[Expression] = []
+        if self.current.tag != Tag.RPAREN:
+            while True:
+                args.append(self.parse_expression())
+                if self.current.tag != Tag.COMMA:
+                    break
+                self.advance()
+        return args
 
     # ================================================= #
     # parse_block() --> Reconhece um bloco de comandos.
@@ -434,7 +581,7 @@ class Parser:
     def parse_assignment(self) -> Assign:
         token = self.expect(Tag.IDENT)
 
-        target: VarRef | ArrayRef = VarRef(
+        target: VarRef | ArrayRef | MemberAccess = VarRef(
             name=token.lexeme,
             line=token.line,
             column=token.column,
@@ -460,6 +607,14 @@ class Parser:
                 line=token.line,
                 column=token.column,
             )
+        elif self.current.tag == Tag.DOT:
+            self.advance()
+            member = self.expect(Tag.IDENT)
+            target = MemberAccess(target, member.lexeme, member.line, member.column)
+            while self.current.tag == Tag.DOT:
+                self.advance()
+                member = self.expect(Tag.IDENT)
+                target = MemberAccess(target, member.lexeme, member.line, member.column)
 
         self.expect(Tag.ASSIGN)
         source = self.parse_expression()
@@ -821,6 +976,12 @@ class Parser:
         # ======================================================================= #
         if token.tag == Tag.IDENT:
             self.advance()
+            next_tag = self.current.tag
+            if next_tag == Tag.LPAREN:
+                self.advance()
+                arguments = self.parse_arguments()
+                self.expect(Tag.RPAREN)
+                return MethodCall(token.lexeme, tuple(arguments), None, token.line, token.column)
             # ======================================================================= #
             # Reconhece uma referência a elemento de array
             # ======================================================================= #
@@ -828,14 +989,26 @@ class Parser:
                 self.advance()
                 index = self.parse_expression()
                 self.expect(Tag.RBRACKET)
-                return ArrayRef(
+                expression: Expression = ArrayRef(
                     token.lexeme,
                     index,
                     token.line,
                     token.column,
                 )
+            else:
+                expression = VarRef(token.lexeme, token.line, token.column)
+            return self.parse_postfix(expression)
 
-            return VarRef(token.lexeme, token.line, token.column)
+        if token.tag == Tag.THIS:
+            self.advance()
+            return self.parse_postfix(ThisRef(token.line, token.column))
+
+        if token.tag == Tag.NEW:
+            self.advance()
+            class_name = self.expect(Tag.IDENT)
+            self.expect(Tag.LPAREN)
+            self.expect(Tag.RPAREN)
+            return self.parse_postfix(NewObject(class_name.lexeme, token.line, token.column))
         # ================================================= #
         # Ticket 017 - Print usado como expressao
         #
@@ -872,6 +1045,22 @@ class Parser:
             return expression
 
         raise syntax_error(token, f"expressao inesperada: {token.lexeme!r}")
+
+    def parse_postfix(self, expression: Expression) -> Expression:
+        while self.current.tag == Tag.DOT:
+            self.advance()
+            name = self.expect(Tag.IDENT)
+            next_tag = cast(Tag, self.current.tag)
+            if next_tag == Tag.LPAREN:
+                self.advance()
+                arguments = self.parse_arguments()
+                self.expect(Tag.RPAREN)
+                expression = MethodCall(
+                    name.lexeme, tuple(arguments), expression, name.line, name.column
+                )
+            else:
+                expression = MemberAccess(expression, name.lexeme, name.line, name.column)
+        return expression
 
     # ================================================= #
     # Entrada principal --> Esse é o método principal para analisar uma expressão completa.

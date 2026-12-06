@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 from dataclasses import dataclass
+from typing import cast
 
 from clite.ast import nodes
 
@@ -97,7 +98,7 @@ def _initial_value(declaration: nodes.Declaration) -> Value:
             declaration.type,
             tuple(Undef(declaration.type) for _ in range(declaration.size)),
         )
-    return Undef(declaration.type)
+    return Undef(cast(nodes.CliteType, declaration.type))
 
 
 # Tipo de cada valor definido; o estado só guarda valores do tipo declarado.

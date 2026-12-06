@@ -47,7 +47,7 @@ class Lexer:
             return self._scan_number()
         if char == QUOTE:
             return self._scan_char()
-        if char == DOT:
+        if char == DOT and self._peek_next_is_digit():
             raise LexicalError(self._line, self._column, "float exige dígito antes do ponto")
         return self._scan_symbol()
 
@@ -125,6 +125,10 @@ class Lexer:
         if next_index >= len(self._source):
             return ""
         return self._source[next_index]
+
+    def _peek_next_is_digit(self) -> bool:
+        next_char = self._peek_next()
+        return bool(next_char) and next_char in DIGITS
 
     def _advance(self) -> str:
         char = self._source[self._index]
