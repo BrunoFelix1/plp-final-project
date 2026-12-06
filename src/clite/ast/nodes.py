@@ -169,10 +169,22 @@ class MethodDecl:
 
 
 @dataclass(frozen=True)
+class ConstructorDecl:
+    """Construtor explícito; não possui tipo de retorno nem despacho dinâmico."""
+
+    name: str
+    parameters: tuple[Parameter, ...]
+    declarations: tuple[Declaration, ...]
+    commands: tuple[Command, ...]
+    line: int = 0
+    column: int = 0
+
+
+@dataclass(frozen=True)
 class ClassDecl:
     name: str
     extends: str | None
-    members: tuple[FieldDecl | MethodDecl, ...]
+    members: tuple[FieldDecl | MethodDecl | ConstructorDecl, ...]
     line: int = 0
     column: int = 0
 
@@ -237,6 +249,7 @@ class ThisRef:
 @dataclass(frozen=True)
 class NewObject:
     class_name: str
+    arguments: tuple[Expression, ...] = ()
     line: int = 0
     column: int = 0
 
