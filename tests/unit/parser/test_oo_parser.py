@@ -2,6 +2,7 @@ import pytest
 
 from clite.ast.nodes import (
     Assign,
+    ConstructorDecl,
     MemberAccess,
     MethodCall,
     MethodDecl,
@@ -36,11 +37,26 @@ def test_return_without_value() -> None:
     assert method.commands[0].expression is None
 
 
+def test_constructor_with_parameters_and_new_arguments() -> None:
+    program = Parser(
+        "class C { C(int value) { int copy; copy = value; } } "
+        "int main() { C c; c = new C(1); }"
+    ).parse_program()
+
+    constructor = program.classes[0].members[0]
+    assert isinstance(constructor, ConstructorDecl)
+    assert constructor.name == "C"
+    assert [parameter.name for parameter in constructor.parameters] == ["value"]
+    new_object = program.commands[0].source
+    assert isinstance(new_object, NewObject)
+    assert len(new_object.arguments) == 1
+
+
 @pytest.mark.parametrize(
     "source",
     [
         "class C { void f( { } int main() {}",
-        "int main() { x = new C(1); }",
+        "int main() { x = new C(1; }",
     ],
 )
 def test_oo_syntax_errors_have_position(source: str) -> None:

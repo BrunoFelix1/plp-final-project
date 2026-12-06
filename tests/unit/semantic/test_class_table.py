@@ -15,7 +15,15 @@ def method(name: str, return_type: str = "void") -> nodes.MethodDecl:
     return nodes.MethodDecl(name, return_type, (), (), ())  # type: ignore[arg-type]
 
 
-def klass(name: str, parent: str | None = None, *members: nodes.FieldDecl | nodes.MethodDecl) -> nodes.ClassDecl:
+def constructor(name: str, *parameters: nodes.Parameter) -> nodes.ConstructorDecl:
+    return nodes.ConstructorDecl(name, tuple(parameters), (), ())
+
+
+def klass(
+    name: str,
+    parent: str | None = None,
+    *members: nodes.FieldDecl | nodes.MethodDecl | nodes.ConstructorDecl,
+) -> nodes.ClassDecl:
     return nodes.ClassDecl(name, parent, tuple(members))
 
 
@@ -57,3 +65,23 @@ def test_duplicate_or_hidden_field_is_e3103() -> None:
 def test_duplicate_method_is_e3104() -> None:
     with pytest.raises(SemanticError, match="E3104"):
         ClassTable().collect((klass("A", None, method("m"), method("m")),))
+
+
+def test_collects_constructor_signature() -> None:
+    info = ClassTable()
+    info.collect((klass("Point", None, constructor("Point", nodes.Parameter("x", "int"))),))
+
+    point = info.lookup("Point")
+    assert point.constructor is not None
+    assert point.constructor.name == "Point"
+    assert point.constructor.parameter_types == ("int",)
+
+
+def test_rejects_constructor_with_wrong_name() -> None:
+    with pytest.raises(SemanticError, match="E3111"):
+        ClassTable().collect((klass("Point", None, constructor("Other")),))
+
+
+def test_rejects_duplicate_constructor() -> None:
+    with pytest.raises(SemanticError, match="E3112"):
+        ClassTable().collect((klass("Point", None, constructor("Point"), constructor("Point")),))

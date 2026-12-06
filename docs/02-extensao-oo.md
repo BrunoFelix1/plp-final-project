@@ -13,6 +13,7 @@
 Entra:
 
 - declaração de classe com campos e métodos;
+- construtor explícito com o nome da classe e parâmetros;
 - herança simples (`extends`);
 - criação de objetos com `new`;
 - acesso a campos e chamada de métodos (`obj.f`, `obj.m(args)`);
@@ -26,8 +27,9 @@ Não entra (decisão explícita):
 
 - classe abstrata, interface, `implements`;
 - reflexão, `getClass`, metaprogramação;
-- construtores declarados pelo usuário e `super(...)`;
 - sobrecarga (overload) de métodos;
+- sobrecarga (overload) de construtores ou métodos;
+- `super(...)` explícito e sobrescrita de construtores;
 - modificadores de acesso (`public`, `private`, `protected`, `static`, `final`);
 - `null`, exceções, genéricos, classes internas;
 - arrays de objetos;
@@ -41,8 +43,10 @@ Programa        → { DeclaraçãoClasse } int main ( ) { Declarações Comandos
 
 DeclaraçãoClasse → class Id [ extends Id ] { { Membro } }
 Membro           → DeclaraçãoCampo | DeclaraçãoMetodo
+                 | DeclaraçãoConstrutor
 DeclaraçãoCampo  → Tipo Id [ [ Inteiro ] ] { , Id [ [ Inteiro ] ] } ;
 DeclaraçãoMetodo → TipoRetorno Id ( Parâmetros ) { Declarações Comandos }
+DeclaraçãoConstrutor → Id ( Parâmetros ) { Declarações Comandos }
 TipoRetorno      → Tipo | void
 Tipo             → int | bool | float | char | Id
 Parâmetros       → [ Parâmetro { , Parâmetro } ]
@@ -61,7 +65,7 @@ Alvo             → Id [ [ Expressão ] ] | Primário . Id { . Id }
 Expressão        → …v1… 
 Fator            → [ OpUn ] Pósfixo
 Pósfixo          → Primário { . Id [ ( Argumentos ) ] }
-Primário         → Id [ [ Expressão ] ] | this | new Id ( ) | Literal
+Primário         → Id [ [ Expressão ] ] | this | new Id ( Argumentos ) | Literal
                  | ( Expressão ) | Tipo ( Expressão )
 ```
 
@@ -71,7 +75,11 @@ Observações de parsing:
   No `Primário`, `Id ( … )` é chamada de método, nunca conversão de tipo —
   conversões só existem para os quatro tipos primitivos, que são palavras
   reservadas.
-- `new Id ( )` exige parênteses vazios: não há construtor com argumentos.
+- `DeclaraçãoConstrutor` só é válida quando `Id` coincide com o nome da classe,
+  não possui tipo de retorno e aparece no máximo uma vez. Uma classe sem
+  declaração possui construtor implícito sem parâmetros.
+- `new Id ( Argumentos )` verifica a classe, a aridade e os tipos dos argumentos.
+  A superclasse é inicializada por `super()` implícito sem argumentos.
 - `Alvo` aceita `obj.campo` e `obj.campo.campo`, mas **não** `obj.arr[i]` nem
   `obj.m().campo` como alvo. Arrays só existem como variável local/campo de tipo
   primitivo, acessados diretamente pelo nome (`v[i]`); a declaração com `Id` como
@@ -88,12 +96,20 @@ Observações de parsing:
 class Animal {
     int pernas;
 
+    Animal() {
+        pernas = 4;
+    }
+
     void fala() {
         print(0);
     }
 }
 
 class Cachorro extends Animal {
+    Cachorro() {
+        pernas = 4;
+    }
+
     void fala() {
         print(1);
     }
@@ -108,8 +124,6 @@ int main() {
     Cachorro c;
     a = new Animal();
     c = new Cachorro();
-    a.pernas = 4;
-    c.pernas = 4;
     a.fala();       // 0
     c.fala();       // 1
     a = c;          // upcast: Cachorro é um Animal
@@ -119,9 +133,10 @@ int main() {
 
 ## 4. Modelo de execução
 
-- `new C()` cria um objeto com **todos** os campos de `C` e dos ancestrais,
-  inicializados com `undef` do tipo declarado. Não há construtor: o programa
-  atribui os campos depois do `new`.
+- `new C(args)` cria um objeto com **todos** os campos de `C` e dos ancestrais,
+  inicialmente `undef` do tipo declarado. Primeiro executa a cadeia de
+  superclasses usando `super()` implícito sem argumentos; depois executa o
+  construtor de `C`, se declarado. Sem declaração, usa o construtor implícito.
 - Objetos têm **semântica de referência**: `a = c` copia a referência, não os
   campos. Primitivos têm semântica de valor.
 - O tipo **estático** de uma expressão decide o que pode ser acessado e
@@ -144,7 +159,7 @@ Além das regras A.1–A.6 do núcleo:
 | OO-2 | Campos de uma classe têm nomes únicos; um campo não pode repetir o nome de um campo de qualquer ancestral. |
 | OO-3 | Métodos de uma classe têm nomes únicos (sem sobrecarga). |
 | OO-4 | Uma sobreescrita exige **mesmo nome, mesma lista de tipos de parâmetros**; o retorno deve ser igual ou covariante (subtipo de classe) ao original. `void` só sobrescreve `void`. |
-| OO-5 | `new C()` tem tipo `C`; `this` tem o tipo da classe que o contém. |
+| OO-5 | `new C(args)` tem tipo `C`; `this` tem o tipo da classe que o contém. A aridade e os tipos dos argumentos devem coincidir. |
 | OO-6 | `e.f` exige que o tipo estático de `e` seja uma classe que declare `f` (nela ou em ancestral). |
 | OO-7 | `e.m(a₁…aₙ)`: `m` deve existir no tipo estático de `e`; aridade igual; cada argumento atribuível ao parâmetro; resultado é o tipo declarado. |
 | OO-8 | `S` é atribuível a `T` se `S == T` ou `S` é subclasse de `T`. Vale para atribuição, argumentos e `return`. |
@@ -169,6 +184,12 @@ Além das regras A.1–A.6 do núcleo:
 | E3108 | atribuição entre tipos não relacionados |
 | E3109 | `this` fora de método |
 | E3110 | `return` incompatível ou ausente em método não `void` |
+| E3111 | nome do construtor diferente do nome da classe |
+| E3112 | construtor duplicado |
+| E3113 | aridade ou tipo de argumento incompatível em `new` |
+| E3114 | tipo de retorno ou `return` ilegal em construtor |
+| E3115 | construtor chamado fora de `new` |
+| E3116 | superclasse sem construtor implícito ou sem parâmetros |
 | E4101 | chamada de método sobre `undef` |
 | E4102 | campo lido antes de receber valor |
 | E4103 | método não `void` terminou sem `return` |
@@ -192,6 +213,7 @@ Cada programa tem uma saída esperada em `tests/conformance/` e roda no CI.
 | Risco | Mitigação |
 | --- | --- |
 | Crescer a gramática antes de estabilizar a v1 | v2 só começa com a suíte de conformidade v1 verde |
+| Inicialização implícita ambígua | `super()` sempre é sem argumentos; superclasse precisa aceitar zero argumentos |
 | Ambiguidade `Id(` (chamada × cast) | casts só para tipos reservados; `Id(` é sempre chamada |
 | `return` no meio de `while`/`if` | avaliador propaga uma exceção interna `ReturnSignal` |
 | Despacho errado por nome | sem sobrecarga, o nome identifica o método; teste de override cobre |
@@ -201,9 +223,9 @@ Cada programa tem uma saída esperada em `tests/conformance/` e roda no CI.
 ## 9. Ordem de implementação
 
 1. Gramática e regras de tipo (este documento) — ticket `docs: 026`.
-2. Léxico e parser de classes (sem execução) — `feat: 028`.
-3. AST, tabela de símbolos e hierarquia — `feat: 029`.
-4. `new`, campos, `this`, chamada de método — `feat: 030`.
+2. Léxico e parser de classes e construtores (sem execução) — `feat: 027`.
+3. AST, tabela de símbolos, construtores e hierarquia — `feat: 028`.
+4. `new`, campos, `this`, chamada de método — `feat: 029`.
 5. Verificação de tipos OO e override — `feat: 030`.
 6. Despacho dinâmico — `feat: 031`.
 7. Programas e testes de polimorfismo — `feat: 032`.
