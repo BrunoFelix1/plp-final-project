@@ -1,6 +1,6 @@
 # Constituição do CLite
 
-**Versão:** 1.1.0 · **Ratificada em:** 17/11/2026 · **Última emenda:** 18/11/2026
+**Versão:** 1.2.0 · **Ratificada em:** 17/11/2026 · **Última emenda:** 01/12/2026
 
 Projeto acadêmico de um interpretador para a linguagem CLite, em Python, com
 extensão orientada a objetos. Esta constituição vale para toda spec, plano e
@@ -41,9 +41,9 @@ construir o front-end.
 ### VI. Escopo controlado
 
 A v1 (núcleo) precisa estar completa e verde antes da v2 (OO). A v2 cobre
-classes, herança, polimorfismo e sobreescrita, e nada além: sem classe abstrata,
-reflexão, construtores, sobrecarga, `null` ou funções de topo sem emenda nesta
-constituição.
+classes, herança, polimorfismo, sobreescrita e construtores explícitos mínimos:
+um por classe, sem overload, override ou `super(...)` explícito. Nada além
+entra sem nova emenda: sem classe abstrata, reflexão, `null` ou funções de topo.
 
 ### VII. Documentação operacional
 

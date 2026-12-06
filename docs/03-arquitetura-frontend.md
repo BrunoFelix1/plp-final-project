@@ -61,7 +61,7 @@ errors.py: usado por todas as fases (E1xxx léxico … E4xxx execução, ver §5
 | `lexer.Tag` | `clite/lexer/tags.py` | constantes inteiras dos tokens |
 | `lexer.Token`, `Word`, `Num`, `Real` | `clite/lexer/tokens.py` | token genérico, palavra/identificador, números |
 | `lexer.Lexer` | `clite/lexer/lexer.py` | varredura, palavras reservadas, linha/coluna |
-| `symbols.Type`, `Env`, `Array` | `clite/types.py`, `clite/symbols.py`, `clite/values.py` | tipos, escopos, arrays |
+| `symbols.Type`, `Env`, `Array` | `clite/types.py`, `clite/symbols.py`, `clite/values.py` | tipos, escopos, arrays e objetos |
 | `parser.Parser` | `clite/parser/parser.py` | descendente recursivo, um método por não-terminal |
 | `inter.Node`, `Expr`, `Stmt` | `clite/ast/nodes.py` | hierarquia da sintaxe abstrata |
 | `inter.Id`, `Access`, `Set`, `Seq`, `If`, `While`, `And`, `Or`, `Not`, `Rel`, `Arith`, `Unary`, `Constant` | `clite/ast/nodes.py` | nós concretos |
@@ -120,7 +120,7 @@ não guarda tokens, só posição (`line`, `column`) para relatórios.
 
 O checker percorre a AST com um `TypeContext`:
 
-- **globais** (v2): classes, campos, assinaturas de métodos;
+- **globais** (v2): classes, campos, assinaturas de métodos e construtores;
 - **locais**: variáveis de `main` ou (v2) de um método;
 - **retorno** (v2): tipo de retorno do método corrente;
 - **classe corrente** (v2): para `this` e para resolver campos.
@@ -136,7 +136,7 @@ O estado de execução tem:
 
 - `frames`: pilha de ambientes (main, chamada de método); na v1, um único
   ambiente com as variáveis de `main` (D-06);
-- `heap` (v2): objetos alocados por `new`;
+- `heap` (v2): objetos alocados por `new` e inicializados por construtores;
 - `output`: linhas produzidas por `print`.
 
 O avaliador devolve um valor para expressões e um estado para comandos. (v2)

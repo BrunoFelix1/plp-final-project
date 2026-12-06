@@ -1,0 +1,6 @@
+int main() {
+    int valores[2], soma;
+    valores[0] = 1;
+    valores[1] = 2;
+    soma = valores[0] + valores[1];
+}
