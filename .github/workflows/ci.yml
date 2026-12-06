@@ -35,3 +35,6 @@ jobs:
 
       - name: Gate de qualidade
         run: make check
+
+      - name: Cobertura mínima
+        run: uv run pytest --cov --cov-report=term-missing
