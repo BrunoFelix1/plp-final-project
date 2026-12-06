@@ -21,6 +21,8 @@ ERROR_CODE_INHERITANCE_CYCLE = "E3102"
 ERROR_CODE_FIELD_DUPLICATE = "E3103"
 ERROR_CODE_METHOD_DUPLICATE = "E3104"
 ERROR_CODE_OVERRIDE = "E3105"
+ERROR_CODE_CONSTRUCTOR_DUPLICATE = "E3112"
+ERROR_CODE_CONSTRUCTOR_NAME = "E3111"
 
 
 @dataclass(frozen=True)
@@ -34,6 +36,15 @@ class MethodInfo:
 
 
 @dataclass(frozen=True)
+class ConstructorInfo:
+    """Assinatura do construtor; construtores não participam de override."""
+
+    name: str
+    parameter_types: tuple[nodes.TypeName, ...]
+    declaration: nodes.ConstructorDecl
+
+
+@dataclass(frozen=True)
 class ClassInfo:
     """Descrição imutável de uma classe e de seus membros declarados."""
 
@@ -41,6 +52,7 @@ class ClassInfo:
     ancestor: str | None
     fields: Mapping[str, nodes.FieldDecl]
     methods: Mapping[str, MethodInfo]
+    constructor: ConstructorInfo | None
     declaration: nodes.ClassDecl
 
     @property
@@ -75,6 +87,7 @@ class ClassTable:
         for declaration in pending.values():
             fields: dict[str, nodes.FieldDecl] = {}
             methods: dict[str, MethodInfo] = {}
+            constructor: ConstructorInfo | None = None
             for member in declaration.members:
                 if isinstance(member, nodes.FieldDecl):
                     if member.name in methods:
@@ -92,7 +105,7 @@ class ClassTable:
                             ERROR_CODE_FIELD_DUPLICATE,
                         )
                     fields[member.name] = member
-                else:
+                elif isinstance(member, nodes.MethodDecl):
                     if member.name in fields:
                         raise SemanticError(
                             member.line,
@@ -113,11 +126,32 @@ class ClassTable:
                         tuple(parameter.type for parameter in member.parameters),
                         member,
                     )
+                else:
+                    if member.name != declaration.name:
+                        raise SemanticError(
+                            member.line,
+                            member.column,
+                            f"construtor '{member.name}' deve ter o nome da classe",
+                            ERROR_CODE_CONSTRUCTOR_NAME,
+                        )
+                    if constructor is not None:
+                        raise SemanticError(
+                            member.line,
+                            member.column,
+                            f"construtor '{member.name}' duplicado",
+                            ERROR_CODE_CONSTRUCTOR_DUPLICATE,
+                        )
+                    constructor = ConstructorInfo(
+                        member.name,
+                        tuple(parameter.type for parameter in member.parameters),
+                        member,
+                    )
             self._classes[declaration.name] = ClassInfo(
                 declaration.name,
                 declaration.extends,
                 _readonly(fields),
                 _readonly(methods),
+                constructor,
                 declaration,
             )
 

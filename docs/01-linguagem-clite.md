@@ -60,9 +60,10 @@ duplos na linguagem.
 ```ebnf
 Programa        → { DeclaraçãoClasse } int main ( ) { Declarações Comandos }
 DeclaraçãoClasse → class Identificador [ extends Identificador ] { { Membro } }
-Membro          → DeclaraçãoCampo | DeclaraçãoMétodo
+Membro          → DeclaraçãoCampo | DeclaraçãoMétodo | DeclaraçãoConstrutor
 DeclaraçãoCampo → Tipo Identificador [ [ Inteiro ] ] { , Identificador [ [ Inteiro ] ] } ;
 DeclaraçãoMétodo → TipoRetorno Identificador ( Parâmetros ) { Declarações Comandos }
+DeclaraçãoConstrutor → Identificador ( Parâmetros ) { Declarações Comandos }
 TipoRetorno     → Tipo | void
 Tipo            → int | bool | float | char | Identificador
 Parâmetros      → [ Parâmetro { , Parâmetro } ]
@@ -91,7 +92,7 @@ Termo           → Fator { OpMult Fator }
 OpMult          → * | / | %
 Fator           → [ OpUn ] Primário
 OpUn            → - | !
-Primário        → Identificador [ [ Expressão ] ] | this | new Identificador ( )
+Primário        → Identificador [ [ Expressão ] ] | this | new Identificador ( Argumentos )
                  | Literal | ( Expressão ) | Tipo ( Expressão )
 Pósfixo         → Primário { . Identificador [ ( Argumentos ) ] }
 Argumentos      → [ Expressão { , Expressão } ]
@@ -215,7 +216,8 @@ Expressão     = VarRef(nome) | ArrayRef(nome, índice) | Valor
               | Conversão(tipo, termo)
 Classe        = ClassDecl(nome, extends?, membros)
 Membro        = FieldDecl(nome, tipo, tamanho?) | MethodDecl(nome, retorno, parâmetros, declarações, comandos)
-Expressão     = ... | ThisRef | NewObject(classe) | MemberAccess(receptor, nome)
+              | ConstructorDecl(nome, parâmetros, declarações, comandos)
+Expressão     = ... | ThisRef | NewObject(classe, argumentos) | MemberAccess(receptor, nome)
                | MethodCall(nome, argumentos, receptor?)
 Comando       = ... | Return(expressão?) | Call(chamada)
 Valor         = IntValor | FloatValor | BoolValor | CharValor
@@ -227,20 +229,21 @@ A extensão OO implementada nesta etapa acrescenta os nós imutáveis abaixo:
 Parâmetro     = Parameter(nome, tipo)
 Campo         = FieldDecl(nome, tipo, tamanho?)
 Método        = MethodDecl(nome, retorno, parâmetros, declarações, comandos)
+Construtor    = ConstructorDecl(nome, parâmetros, declarações, comandos)
 Classe        = ClassDecl(nome, ancestral?, membros)
-Expressão OO  = ThisRef | NewObject(classe) | MemberAccess(receptor, nome)
+Expressão OO  = ThisRef | NewObject(classe, argumentos) | MemberAccess(receptor, nome)
               | MethodCall(nome, argumentos, receptor?)
 Comando OO    = Return(expressão?) | Call(chamada)
 Programa      = Programa(declarações, comandos, classes)
 ```
 
-`ClassDecl.members` contém somente `FieldDecl` e `MethodDecl`; `Program.classes`
+`ClassDecl.members` contém `FieldDecl`, `MethodDecl` e `ConstructorDecl`; `Program.classes`
 contém as classes antes do `main`. Os nós carregam posição (`line`, `column`) e
 são `dataclass(frozen=True)`; as coleções são tuplas. A tabela de símbolos
-derivada (`ClassInfo`/`MethodInfo`) registra ancestralidade, campos e assinaturas,
-sem executar ou checar expressões OO nesta etapa; a execução dos campos, `this` e
-chamadas descrita na §8 já está implementada, enquanto despacho dinâmico e
-checagem OO completa permanecem fora deste ticket.
+derivada (`ClassInfo`/`MethodInfo`/`ConstructorInfo`) registra ancestralidade,
+campos e assinaturas, sem executar ou checar expressões OO nesta etapa; a
+execução dos campos, `this` e chamadas descrita na §8 já está implementada,
+enquanto despacho dinâmico e checagem OO completa permanecem fora deste ticket.
 
 Nesta notação, `declarações` e `comandos` são campos do nó `Programa`, não
 produções da gramática concreta. `Conversão` representa `Tipo ( Expressão )` e
@@ -297,8 +300,9 @@ as variáveis do programa pertencem ao mesmo mapa de tipos (Apêndice A.3). Essa
 - Conversões: `char(n)` com `n` fora de `[0, 127]` é erro `E4004` na conversão.
 - `=` é atribuição, `==` é igualdade. Confundir os dois gera erro sintático,
   não comportamento silencioso.
-- `new C()` cria uma instância com campos próprios e herdados inicializados como
-  `undef`; ler um campo indefinido produz `E4102`.
+- `new C(args)` cria uma instância com campos próprios e herdados inicializados
+  como `undef`; executa construtores de superclasse por `super()` implícito e
+  depois o construtor de `C`; ler um campo indefinido produz `E4102`.
 - Objetos têm identidade: atribuir uma referência copia o alias, e uma escrita
   em campo é observável por todos os aliases.
 - Métodos executam em um frame com parâmetros, locais e `this`. `return` encerra
