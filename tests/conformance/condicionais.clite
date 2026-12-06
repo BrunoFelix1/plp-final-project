@@ -1,0 +1,8 @@
+// Ambos os ramos e else associado ao if mais próximo (docs/06 §2).
+int main() {
+    int resultado;
+    if (true) resultado = 1; else resultado = 2;
+    print(resultado);
+    if (false) print(3); else print(4);
+    if (true) if (false) print(5); else print(6);
+}

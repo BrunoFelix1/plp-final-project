@@ -1,0 +1,12 @@
+// O estado evolui a cada iteração; a condição é bool.
+int main() {
+    int indice, soma;
+    indice = 0;
+    soma = 0;
+    while (indice < 4) {
+        soma = soma + indice;
+        indice = indice + 1;
+    }
+    print(soma);
+    print(indice);
+}

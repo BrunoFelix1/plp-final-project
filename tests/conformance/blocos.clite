@@ -1,0 +1,11 @@
+// Blocos e comando vazio preservam o escopo único de main (D-06).
+int main() {
+    int numero;
+    numero = 1;
+    {
+        ;
+        numero = numero + 2;
+        { numero = numero + 3; }
+    }
+    print(numero);
+}

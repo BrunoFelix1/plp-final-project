@@ -1,0 +1,11 @@
+// Leitura e escrita no primeiro e último elemento, inclusive índice variável.
+int main() {
+    int valores[3], indice;
+    valores[0] = 2;
+    valores[1] = 4;
+    valores[2] = valores[0] + valores[1];
+    indice = 2;
+    print(valores[0]);
+    print(valores[1]);
+    print(valores[indice]);
+}
