@@ -10,6 +10,7 @@ from clite.values import IntValue, ObjectValue, Undef
 FIELD_VALUE = 7
 ALIAS_VALUE = 9
 RETURN_VALUE = 5
+SUPER_CONSTRUCTOR_VALUE = 4
 
 
 def run(source: str):
@@ -29,6 +30,21 @@ def test_new_initializes_own_and_inherited_fields_and_this_mutates_field() -> No
     assert obj.fields["inherited"] == Undef("int")
     assert obj.fields["own"] == IntValue(FIELD_VALUE)
     assert state.get("result") == IntValue(FIELD_VALUE)
+
+
+def test_new_executes_constructor_and_implicit_super_constructor() -> None:
+    source = (
+        "class Base { int inherited; Base() { this.inherited = "
+        + str(SUPER_CONSTRUCTOR_VALUE)
+        + "; } } class Child extends Base { int own; "
+        "Child(int value) { this.own = value; } } "
+        "int main() { Child c; c = new Child(7); }"
+    )
+    state = run(source)
+    obj = state.get("c")
+    assert isinstance(obj, ObjectValue)
+    assert obj.fields["inherited"] == IntValue(SUPER_CONSTRUCTOR_VALUE)
+    assert obj.fields["own"] == IntValue(FIELD_VALUE)
 
 
 def test_objects_are_aliased_when_assigned() -> None:

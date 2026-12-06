@@ -3,11 +3,11 @@
 
 | Critério | Verificação |
 |---|---|
-| `new C()` inicializa campos próprios/herdados | objeto contém `undef`; leitura dá E4102 |
+| `new C(args)` executa construtores e inicializa campos próprios/herdados | objeto contém `undef` antes do corpo; leitura dá E4102 |
 | acesso e escrita de campo | mudança observável por aliases |
 | `this` e chamadas | frame com parâmetros, locais e receptor |
 | retorno | `return` captura valor; fim sem retorno dá E4103 |
 
-**Fora:** despacho dinâmico (#31), construtores e checagem OO completa (#30).
+**Fora:** despacho dinâmico (#31), overload, `super(...)` explícito e checagem OO completa (#30).
 **Riscos:** aliasing, ordem de avaliação e propagação de `undef`.
 **Referências:** docs/01 §§3, 6, 8; docs/06 §4; Tucker e Noonan, cap. 2, Apêndice A.

@@ -14,7 +14,7 @@ from typing import Any, cast
 
 from clite.ast import nodes
 from clite.errors import RuntimeCliteError
-from clite.symbols import ClassTable, MethodInfo
+from clite.symbols import ClassTable, ConstructorInfo, MethodInfo
 from clite.values import (
     ArrayValue,
     BoolValue,
@@ -227,7 +227,7 @@ class Evaluator:
                     raise _error(expression, "this fora de método")
                 return self._frame.this
             case nodes.NewObject():
-                return self._new_object(expression)
+                return self._new_object(expression, state)
             case nodes.MemberAccess():
                 return self._member(expression, state)
             case nodes.MethodCall():
@@ -260,7 +260,7 @@ class Evaluator:
             raise _error(node, "receptor não é objeto")
         return value
 
-    def _new_object(self, node: nodes.NewObject) -> ObjectValue:
+    def _new_object(self, node: nodes.NewObject, state: State) -> ObjectValue:
         info = self._classes.lookup(node.class_name, node.line, node.column)
         fields: dict[str, Value] = {}
         for declaration in self._classes.all_fields(info.name):
@@ -271,7 +271,46 @@ class Evaluator:
                     declaration.type,
                     tuple(Undef(declaration.type) for _ in range(declaration.size)),
                 )
-        return ObjectValue(info.name, fields)
+        value = ObjectValue(info.name, fields)
+        arguments = [self.evaluate(argument, state) for argument in node.arguments]
+        chain = (*reversed(self._classes.ancestors(info.name)), info)
+        for owner in chain:
+            if owner.constructor is not None:
+                constructor_arguments = arguments if owner is info else []
+                self._run_constructor(owner.constructor, value, constructor_arguments, state)
+        return value
+
+    def _run_constructor(
+        self,
+        constructor: ConstructorInfo,
+        receiver: ObjectValue,
+        arguments: list[RuntimeValue],
+        state: State,
+    ) -> None:
+        bindings: dict[str, Value] = {
+            parameter.name: value
+            for parameter, value in zip(constructor.declaration.parameters, arguments, strict=True)
+        }
+        bindings.update(
+            {
+                declaration.name: _initial_runtime_value(declaration)
+                for declaration in constructor.declaration.declarations
+            }
+        )
+        previous = self._frame
+        self._frame = Frame(bindings, receiver)
+        try:
+            for command in constructor.declaration.commands:
+                self.execute(command, state)
+        except _ReturnSignalError as error:
+            raise RuntimeCliteError(
+                constructor.declaration.line,
+                constructor.declaration.column,
+                "return ilegal em construtor",
+                ERROR_CODE_UNSUPPORTED,
+            ) from error
+        finally:
+            self._frame = previous
 
     def _member(self, node: nodes.MemberAccess, state: State) -> RuntimeValue:
         obj = self._object(self.evaluate(node.receiver, state), node)

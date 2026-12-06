@@ -217,7 +217,7 @@ Expressão     = VarRef(nome) | ArrayRef(nome, índice) | Valor
 Classe        = ClassDecl(nome, extends?, membros)
 Membro        = FieldDecl(nome, tipo, tamanho?) | MethodDecl(nome, retorno, parâmetros, declarações, comandos)
               | ConstructorDecl(nome, parâmetros, declarações, comandos)
-Expressão     = ... | ThisRef | NewObject(classe) | MemberAccess(receptor, nome)
+Expressão     = ... | ThisRef | NewObject(classe, argumentos) | MemberAccess(receptor, nome)
                | MethodCall(nome, argumentos, receptor?)
 Comando       = ... | Return(expressão?) | Call(chamada)
 Valor         = IntValor | FloatValor | BoolValor | CharValor
@@ -231,7 +231,7 @@ Campo         = FieldDecl(nome, tipo, tamanho?)
 Método        = MethodDecl(nome, retorno, parâmetros, declarações, comandos)
 Construtor    = ConstructorDecl(nome, parâmetros, declarações, comandos)
 Classe        = ClassDecl(nome, ancestral?, membros)
-Expressão OO  = ThisRef | NewObject(classe) | MemberAccess(receptor, nome)
+Expressão OO  = ThisRef | NewObject(classe, argumentos) | MemberAccess(receptor, nome)
               | MethodCall(nome, argumentos, receptor?)
 Comando OO    = Return(expressão?) | Call(chamada)
 Programa      = Programa(declarações, comandos, classes)
@@ -289,8 +289,9 @@ as variáveis do programa pertencem ao mesmo mapa de tipos (Apêndice A.3). Essa
 - Conversões: `char(n)` com `n` fora de `[0, 127]` é erro `E4004` na conversão.
 - `=` é atribuição, `==` é igualdade. Confundir os dois gera erro sintático,
   não comportamento silencioso.
-- `new C()` cria uma instância com campos próprios e herdados inicializados como
-  `undef`; ler um campo indefinido produz `E4102`.
+- `new C(args)` cria uma instância com campos próprios e herdados inicializados
+  como `undef`; executa construtores de superclasse por `super()` implícito e
+  depois o construtor de `C`; ler um campo indefinido produz `E4102`.
 - Objetos têm identidade: atribuir uma referência copia o alias, e uma escrita
   em campo é observável por todos os aliases.
 - Métodos executam em um frame com parâmetros, locais e `this`. `return` encerra
