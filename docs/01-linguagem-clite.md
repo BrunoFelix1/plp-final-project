@@ -60,9 +60,10 @@ duplos na linguagem.
 ```ebnf
 Programa        → { DeclaraçãoClasse } int main ( ) { Declarações Comandos }
 DeclaraçãoClasse → class Identificador [ extends Identificador ] { { Membro } }
-Membro          → DeclaraçãoCampo | DeclaraçãoMétodo
+Membro          → DeclaraçãoCampo | DeclaraçãoMétodo | DeclaraçãoConstrutor
 DeclaraçãoCampo → Tipo Identificador [ [ Inteiro ] ] { , Identificador [ [ Inteiro ] ] } ;
 DeclaraçãoMétodo → TipoRetorno Identificador ( Parâmetros ) { Declarações Comandos }
+DeclaraçãoConstrutor → Identificador ( Parâmetros ) { Declarações Comandos }
 TipoRetorno     → Tipo | void
 Tipo            → int | bool | float | char | Identificador
 Parâmetros      → [ Parâmetro { , Parâmetro } ]
@@ -90,7 +91,7 @@ Termo           → Fator { OpMult Fator }
 OpMult          → * | / | %
 Fator           → [ OpUn ] Primário
 OpUn            → - | !
-Primário        → Identificador [ [ Expressão ] ] | this | new Identificador ( )
+Primário        → Identificador [ [ Expressão ] ] | this | new Identificador ( Argumentos )
                  | Literal | ( Expressão ) | Tipo ( Expressão )
 Pósfixo         → Primário { . Identificador [ ( Argumentos ) ] }
 Argumentos      → [ Expressão { , Expressão } ]
