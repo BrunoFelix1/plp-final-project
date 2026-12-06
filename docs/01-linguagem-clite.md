@@ -142,11 +142,11 @@ mostra override, upcast e campo herdado: a chamada por `animal` ainda usa a
 implementação de `Cachorro` porque o despacho observa a classe dinâmica.
 
 ```c
-class Animal { int pernas; void fala() { print(0); } }
-class Cachorro extends Animal { void fala() { print(1); } }
+class Animal { int pernas; Animal() { this.pernas = 4; } void fala() { print(0); } }
+class Cachorro extends Animal { Cachorro(int pernasInicial) { this.pernas = pernasInicial; } void fala() { print(1); } }
 int main() {
     Animal animal; Cachorro cachorro;
-    cachorro = new Cachorro(); cachorro.pernas = 4;
+    cachorro = new Cachorro(4);
     animal = cachorro; animal.fala(); print(animal.pernas);
 }
 ```
