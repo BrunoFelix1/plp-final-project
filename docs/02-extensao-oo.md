@@ -204,6 +204,6 @@ Cada programa tem uma saída esperada em `tests/conformance/` e roda no CI.
 2. Léxico e parser de classes (sem execução) — `feat: 028`.
 3. AST, tabela de símbolos e hierarquia — `feat: 029`.
 4. `new`, campos, `this`, chamada de método — `feat: 030`.
-5. Verificação de tipos OO e override — `feat: 031`.
-6. Despacho dinâmico — `feat: 032`.
-7. Programas e testes de polimorfismo — `feat: 033`.
+5. Verificação de tipos OO e override — `feat: 030`.
+6. Despacho dinâmico — `feat: 031`.
+7. Programas e testes de polimorfismo — `feat: 032`.

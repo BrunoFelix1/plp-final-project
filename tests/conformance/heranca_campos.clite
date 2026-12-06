@@ -1,0 +1,25 @@
+// O campo saldo pertence a Conta e continua visível na subclasse.
+class Conta {
+    int saldo;
+
+    void mostra() {
+        print(this.saldo);
+    }
+}
+
+class ContaEspecial extends Conta {
+    void deposita(int valor) {
+        this.saldo = this.saldo + valor;
+    }
+}
+
+int main() {
+    Conta conta;
+    ContaEspecial especial;
+    especial = new ContaEspecial();
+    especial.saldo = 10;
+    especial.deposita(5);
+    conta = especial;
+    conta.mostra();
+    print(conta.saldo);
+}
