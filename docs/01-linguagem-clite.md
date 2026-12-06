@@ -10,6 +10,9 @@
 > **Status da gramática:** v1 implementada; v2 (OO) em implementação. Este
 > documento descreve a gramática **implementada na `main`**; `docs/02` descreve
 > o desenho-alvo. Cada ticket OO atualiza este arquivo no mesmo PR (§12).
+>
+> Para uma leitura guiada, consulte o [manual da linguagem](manual.md) e o
+> [tutorial](tutorial.md). Eles não substituem esta gramática normativa.
 
 ## 1. O que é CLite
 

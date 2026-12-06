@@ -188,6 +188,8 @@ Sem dependências de runtime: o interpretador usa apenas a biblioteca padrão.
 Leia [`docs/README.md`](docs/README.md). Atalhos:
 
 - [Gramática e semântica da v1](docs/01-linguagem-clite.md)
+- [Manual da linguagem](docs/manual.md)
+- [Tutorial: do clone ao primeiro programa](docs/tutorial.md)
 - [Extensão orientada a objetos](docs/02-extensao-oo.md)
 - [Arquitetura do front-end](docs/03-arquitetura-frontend.md)
 - [Plano de aprendizado e cronograma](docs/04-plano-de-aprendizado.md)
