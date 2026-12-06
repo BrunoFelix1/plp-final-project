@@ -12,10 +12,13 @@
 # ================================================= #
 
 import argparse
+import json
 import sys
 from collections.abc import Iterable
 from pathlib import Path
 
+from clite.ast.nodes import Program
+from clite.ast.printer import to_dict, to_text
 from clite.errors import CliteError, LexicalError, ParserError, RuntimeCliteError
 from clite.interpreter.evaluator import Evaluator
 from clite.lexer.lexer import tokenize
@@ -89,6 +92,13 @@ def criar_parser() -> argparse.ArgumentParser:
                 type=positive_int,
                 default=DEFAULT_MAX_ERRORS,
                 help="recupera-se de erros sintáticos e relata até N (padrão 1)",
+            )
+
+        if comando in {"parse", "check"}:
+            subparser.add_argument(
+                "--json",
+                action="store_true",
+                help="produz uma saída JSON estruturada",
             )
 
         # ================================================= #
@@ -166,6 +176,68 @@ def report_errors(errors: Iterable[CliteError]) -> int:
     for error in errors:
         print(error, file=sys.stderr)
     return EXIT_PROGRAM_ERROR
+
+
+def error_document(errors: Iterable[CliteError]) -> dict[str, object]:
+    """Cria o documento JSON comum aos erros de parse e check."""
+    return {
+        "ok": False,
+        "errors": [
+            {
+                "code": error.code,
+                "line": error.line,
+                "column": error.column,
+                "message": error.message,
+            }
+            for error in errors
+        ],
+    }
+
+
+def report_json_errors(errors: Iterable[CliteError]) -> int:
+    print(json.dumps(error_document(errors), ensure_ascii=False, sort_keys=True))
+    return EXIT_PROGRAM_ERROR
+
+
+def parse_source(arquivo: Path, max_errors: int) -> tuple[Program | None, list[CliteError]]:
+    """Lê e analisa uma fonte, devolvendo AST ou diagnósticos sem saída parcial."""
+    source = read_source(arquivo)
+    if source is None:
+        return None, []
+    parser = Parser(source, max_errors=max_errors)
+    try:
+        return parser.parse_program(), []
+    except ParserError:
+        return None, list(parser.errors)
+    except LexicalError as error:
+        return None, [*parser.errors, error]
+
+
+def run_parse(arquivo: Path, max_errors: int, as_json: bool) -> int:
+    program, errors = parse_source(arquivo, max_errors)
+    if errors:
+        return report_json_errors(errors) if as_json else report_errors(errors)
+    if program is None:
+        return EXIT_USAGE_ERROR
+    if as_json:
+        print(json.dumps(to_dict(program), ensure_ascii=False, sort_keys=True))
+    else:
+        print(to_text(program))
+    return EXIT_OK
+
+
+def run_check(arquivo: Path, max_errors: int, as_json: bool) -> int:
+    program, errors = parse_source(arquivo, max_errors)
+    if errors:
+        return report_json_errors(errors) if as_json else report_errors(errors)
+    if program is None:
+        return EXIT_USAGE_ERROR
+    semantic_errors = check_program(program)
+    if semantic_errors:
+        return report_json_errors(semantic_errors) if as_json else report_errors(semantic_errors)
+    if as_json:
+        print(json.dumps({"ok": True, "errors": []}, ensure_ascii=False, sort_keys=True))
+    return EXIT_OK
 
 
 # ============================================================================================= #
@@ -350,6 +422,10 @@ def executar_comando(args: argparse.Namespace) -> int:
 def despachar_comando(args: argparse.Namespace) -> int:
     if args.comando == "tokens":
         return run_tokens(args.arquivo)
+    if args.comando == "parse":
+        return run_parse(args.arquivo, args.max_errors, args.json)
+    if args.comando == "check":
+        return run_check(args.arquivo, args.max_errors, args.json)
     status = run_syntax(args.arquivo, args.max_errors)
     if status != EXIT_OK:
         return status

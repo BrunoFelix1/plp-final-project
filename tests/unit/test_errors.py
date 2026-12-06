@@ -155,12 +155,13 @@ def test_cli_erro_sintatico_sai_com_um(
     assert len(err.splitlines()) == ERROR_LINE_COUNT_ONE
 
 
-def test_cli_programa_valido_segue_nao_implementado(
+def test_cli_parse_programa_valido_exibe_ast(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    code, _, err = _run_cli(["parse"], VALID_PROGRAM, tmp_path, capsys)
-    assert code == EXIT_USAGE_ERROR
-    assert NOT_IMPLEMENTED in err
+    code, out, err = _run_cli(["parse"], VALID_PROGRAM, tmp_path, capsys)
+    assert code == EXIT_OK
+    assert "Program" in out
+    assert err == ""
 
 
 def test_cli_erro_de_fase_que_escapa_vira_formato_unico(

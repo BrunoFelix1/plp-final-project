@@ -111,6 +111,7 @@ o `uv.lock` versionado.
 
 ```bash
 make check              # lint + tipos + testes (mesmo conjunto do CI)
+uv run pytest --cov --cov-report=term-missing  # cobertura mínima de 85%
 make test               # apenas os testes
 ```
 
@@ -121,6 +122,7 @@ uv run ruff check .
 uv run ruff format --check .
 uv run mypy src
 uv run pytest
+uv run pytest --cov --cov-report=term-missing
 ```
 
 Se você usa **Git Bash** ou **WSL** no Windows, os comandos do Linux/macOS
