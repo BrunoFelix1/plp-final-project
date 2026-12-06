@@ -9,8 +9,8 @@ vai implementar ou revisar.
 | [02-extensao-oo.md](02-extensao-oo.md) | gramática, tipos e modelo de execução da v2 (classes, herança, polimorfismo, override) |
 | [03-arquitetura-frontend.md](03-arquitetura-frontend.md) | fases, pacotes, mapa do Apêndice A (Java) para Python, erros, CLI e testes |
 | [04-plano-de-aprendizado.md](04-plano-de-aprendizado.md) | cronograma, milestones, trilhas paralelas e ritual de estudo |
-| [05-decisoes.md](05-decisoes.md) | ADRs resumidos: o que foi decidido, alternativas e o que ainda precisa de confirmação |
-| [06-casos-dificeis.md](06-casos-dificeis.md) | catálogo de entradas traiçoeiras e o comportamento esperado |
+| [05-decisoes.md](05-decisoes.md) | ADRs resumidos, status de D-01–D-23 e lacunas de decisão |
+| [06-casos-dificeis.md](06-casos-dificeis.md) | catálogo de entradas traiçoeiras, comportamento esperado e lacunas rastreáveis |
 | [agents/ticket-format.md](agents/ticket-format.md) | formato obrigatório de ticket (humano ou LLM) |
 | [agents/pull-request.md](agents/pull-request.md) | formato obrigatório de pull request |
 | [agents/sdd-conciso.md](agents/sdd-conciso.md) | regra de saída curta para todos os comandos do Spec-Kit |

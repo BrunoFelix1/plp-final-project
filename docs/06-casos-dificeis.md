@@ -119,13 +119,20 @@ para a extensão descrita em `docs/02`.
 - Todo caso desta tabela precisa de teste com o mesmo nome do caso, para que a
   documentação e a suíte não divirjam.
 
-### 5.1 Matriz de rastreabilidade
+## 6. Lacunas rastreáveis após a revisão do ticket #25
 
-| Grupo de casos | Testes que observam o comportamento |
-| --- | --- |
-| Léxico: maior casamento, comentários, floats, chars e operadores | `tests/unit/lexer/test_scanner.py`, `test_operators.py`, `test_cases_dificeis.py`, `test_properties.py` |
-| Sintático: `else`, precedência, arrays e `;` | `tests/unit/parser/test_expression.py`, `test_program.py`, `tests/errors/test_diagnostics.py` |
-| Semântico: declarações, atribuições, condições e arrays | `tests/unit/semantic/test_expression_types.py`, `test_statement_types.py`, `tests/errors/test_diagnostics.py` |
-| Execução: `undef`, divisão, arrays e curto-circuito | `tests/unit/interpreter/test_expression_eval.py`, `test_statement_eval.py`, `test_arrays.py` |
-| Conformidade v1 | `tests/conformance/programs/*.clite`, `tests/conformance/test_v1_programs.py` |
-| Construtores OO futuros | `specs/039-apos-revisao-professor/contracts/grammar.md`, tickets OO #27–#32 |
+Estas linhas não mudam a semântica aceita. Elas registram a diferença entre a
+v1 implementada e o desenho OO futuro, ou uma cobertura que ainda precisa de
+checagem humana.
+
+| ID | Lacuna | Estado | Próxima ação rastreável |
+| --- | --- | --- | --- |
+| L-01 | Gramática OO ainda não pertence à v1 | Futura | #26 atualiza o desenho e o delta documental |
+| L-02 | Classes, `new`, campos, `this` e chamadas ainda não são v1 | Futura | #27–#29 implementam em incrementos |
+| L-03 | Tipos OO, override e despacho dinâmico ainda não têm execução v1 | Futura | #30–#31; demos em #32 |
+| L-04 | Tutorial e exemplos OO dependem da implementação | Futura | #34, após #26–#32 |
+| L-05 | Relação caso ↔ teste deve ser conferida no gate | Em verificação | #24; revisar nomes e resultados antes do release |
+
+Não foi encontrada lacuna sem estado ou sem próximo responsável. D-01–D-23
+continuam aceitas conforme a matriz de revisão em [`docs/05-decisoes.md`](05-decisoes.md);
+“Futura” nesta tabela descreve implementação, não rejeição da decisão.

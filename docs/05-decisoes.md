@@ -1,9 +1,11 @@
 # Decisões de projeto (ADRs resumidos)
 
 > Cada decisão tem: contexto, escolha, alternativas e consequência.
-> **Status:** as decisões D-01 a D-24 foram aceitas pelo mantenedor. Revisões
-> futuras exigem um novo `D-NN` ou emenda à
-> constituição, com justificativa.
+> **Status:** todas as decisões D-01 a D-23 foram aceitas pelo mantenedor. Esta
+> revisão do ticket #25 distingue decisão aceita de regra já implementada: uma
+> decisão marcada como v2 continua sendo desenho-alvo, não requisito da v1.
+> Revisões futuras exigem um novo `D-NN` ou emenda à constituição, com
+> justificativa.
 
 ## Índice
 
@@ -17,13 +19,13 @@
 | D-06 | Escopo | único (sem escopo de bloco) | Aceita |
 | D-07 | Conversão `bool(x)` | rejeitada | Aceita |
 | D-08 | Operador `%` | resto inteiro, proibido em float | Aceita |
-| D-09 | Objetos | referência; campos `undef` | Aceita |
-| D-10 | Construtores | fora de escopo | Superada por D-24 |
+| D-09 | Objetos | referência; campos `undef` | Aceita · v2 |
+| D-10 | Construtores | fora de escopo | Aceita · v2 |
 | D-11 | Arrays | só primitivos, tamanho literal | Aceita |
 | D-12 | Erros | léxico/sintático param; tipos acumulam | Aceita |
 | D-13 | Board | GitHub Projects v2 por usuário, vinculado ao repo | Aceita |
 | D-14 | Licença | MIT | Aceita |
-| D-15 | Funções de topo (A.5) | fora de escopo | Aceita |
+| D-15 | Funções de topo (A.5) | fora de escopo | Aceita · v1 fora de escopo |
 | D-16 | Anotação de tipo | mapa, sem mutar a AST | Aceita |
 | D-17 | Uso incorreto de array | `E3009` | Aceita |
 | D-18 | Conversão com operando inválido | `E3006` | Aceita |
@@ -33,6 +35,27 @@
 | D-22 | Recuperação sintática | modo pânico até `--max-errors` (padrão 1) | Aceita |
 | D-23 | Faixa de `char(n)` | ASCII `[0, 127]`; fora é `E4004` | Aceita |
 | D-24 | Construtores OO | explícitos, um por classe, sem `super(...)` | Aceita |
+
+---
+
+## Revisão de lacunas do ticket #25
+
+Legenda: **Aceita** = escolha aprovada; **v1** = regra implementada ou fora do
+núcleo; **v2** = desenho aceito, ainda não implementado; **Pendente** = exige
+confirmação humana antes de virar regra. Nenhuma decisão abaixo foi alterada.
+
+| Decisões | Estado nesta revisão | Evidência / próxima ação |
+| --- | --- | --- |
+| D-01–D-08 | Aceitas · v1 | `docs/01` e testes do lexer/parser/semantic |
+| D-09–D-10 | Aceitas · v2 | desenho em `docs/02`; #29 e #30 |
+| D-11–D-12 | Aceitas · v1 | arrays e política de erros; #18 e #19 |
+| D-13–D-14 | Aceitas · projeto | board e licença; confirmação só se o mantenedor mudar o contexto |
+| D-15 | Aceita · v1 fora de escopo | sem funções de topo; desenho OO segue `docs/02` |
+| D-16–D-23 | Aceitas · v1 | `docs/01`, `docs/06` e testes dos tickets correspondentes |
+
+**Conclusão:** não há decisão semanticamente pendente na v1. As pendências
+restantes são de implementação/documentação OO e estão registradas em
+`docs/06` com os tickets #26–#32 e #34; não se cria D-24 neste relatório.
 
 ---
 
