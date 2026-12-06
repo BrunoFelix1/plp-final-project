@@ -275,17 +275,21 @@ as variáveis do programa pertencem ao mesmo mapa de tipos (Apêndice A.3). Essa
 6. Conversões explícitas: `int(x)` aceita `float`/`char`; `float(x)` aceita
    `int`; `char(x)` aceita `int` em `[0, 127]` (ASCII, D-23). `bool(x)` não faz
    parte da semântica do livro e é rejeitada com mensagem clara (ver D-07).
-7. Em CLite-OO, `S` é atribuível a `T` quando `S == T` ou `S` é subclasse de `T`
-   (E3108). `new C()` tem tipo `C`; `this` só existe em método (E3109).
-8. Acesso `e.f` exige campo visível no tipo estático (E3106). Chamada exige
+7. Em CLite-OO, `new C(args)` tem tipo `C` e exige construtor existente com
+   aridade e tipos compatíveis (E3113). Construtor tem o nome da classe, não
+   possui retorno, não sofre overload/override e a superclasse usa `super()`
+   implícito sem argumentos (E3111, E3112, E3114–E3116).
+8. `S` é atribuível a `T` quando `S == T` ou `S` é subclasse de `T`
+   (E3108); `this` só existe em método ou construtor (E3109).
+9. Acesso `e.f` exige campo visível no tipo estático (E3106). Chamada exige
    método visível, aridade correta e argumentos atribuíveis aos parâmetros
    (E3107); chamada sem receptor só existe dentro de método.
-9. Override exige parâmetros idênticos e retorno igual ou covariante (E3105).
-   Campos e métodos locais têm nomes únicos; locais/parâmetros não ocultam
-   campos visíveis.
-10. Em método `void`, `return` não recebe expressão; em método não `void`, recebe
-    expressão atribuível ao retorno. `main` não retorna valor. Incompatibilidade
-    produz E3110; método não-`void` sem `return` produz E4103.
+10. Override exige parâmetros idênticos e retorno igual ou covariante (E3105).
+    Campos e métodos locais têm nomes únicos; locais/parâmetros não ocultam
+    campos visíveis.
+11. Em método `void`, `return` não recebe expressão; em método não `void`, recebe
+     expressão atribuível ao retorno. `main` não retorna valor. Incompatibilidade
+     produz E3110; método não-`void` sem `return` produz E4103.
 
 ## 8. Semântica (resumo das regras A.1–A.12)
 

@@ -9,7 +9,13 @@ def method(name: str, result: str, parameters: tuple[nodes.Parameter, ...] = (),
     return nodes.MethodDecl(name, result, parameters, (), commands)
 
 
-def klass(name: str, parent: str | None, *members: nodes.FieldDecl | nodes.MethodDecl) -> nodes.ClassDecl:
+def constructor(name: str, parameters: tuple[nodes.Parameter, ...] = (),
+               commands: tuple[nodes.Command, ...] = ()) -> nodes.ConstructorDecl:
+    return nodes.ConstructorDecl(name, parameters, (), commands)
+
+
+def klass(name: str, parent: str | None,
+          *members: nodes.FieldDecl | nodes.MethodDecl | nodes.ConstructorDecl) -> nodes.ClassDecl:
     return nodes.ClassDecl(name, parent, tuple(members))
 
 
@@ -54,3 +60,21 @@ def test_method_call_arity_is_checked() -> None:
     program = nodes.Program((nodes.VarDecl("a", "A"),),
                             (nodes.Call(nodes.MethodCall("f", (), nodes.VarRef("a"))),), classes=classes)
     assert check(program) == ["E3107"]
+
+
+def test_constructor_arguments_are_type_checked() -> None:
+    classes = (klass("Point", None, constructor("Point", (nodes.Parameter("x", "int"),))),)
+    program = nodes.Program(
+        (nodes.VarDecl("p", "Point"),),
+        (nodes.Assign(nodes.VarRef("p"), nodes.NewObject("Point", (nodes.BoolLiteral(True),))),),
+        classes=classes,
+    )
+
+    assert check(program) == ["E3113"]
+
+
+def test_constructor_return_and_super_constructor_are_rejected() -> None:
+    parent = klass("Base", None, constructor("Base", (nodes.Parameter("x", "int"),)))
+    child = klass("Child", "Base", constructor("Child", commands=(nodes.Return(),)))
+
+    assert check(nodes.Program((), (), classes=(parent, child))) == ["E3116", "E3114"]

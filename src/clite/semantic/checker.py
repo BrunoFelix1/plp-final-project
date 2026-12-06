@@ -32,6 +32,10 @@ ERROR_CODE_METHOD_CALL = "E3107"
 ERROR_CODE_INCOMPATIBLE_CLASS = "E3108"
 ERROR_CODE_THIS_CONTEXT = "E3109"
 ERROR_CODE_RETURN = "E3110"
+ERROR_CODE_CONSTRUCTOR_ARGUMENTS = "E3113"
+ERROR_CODE_CONSTRUCTOR_RETURN = "E3114"
+ERROR_CODE_CONSTRUCTOR_CALL = "E3115"
+ERROR_CODE_SUPER_CONSTRUCTOR = "E3116"
 ERROR_CODE_MISSING_RETURN = "E4103"
 # ================================================= #
 # Ticket 017 - Print utilizado como expressao
@@ -83,6 +87,7 @@ class TypeChecker:
         self._classes = classes or symbols.class_table
         self._current_class: str | None = None
         self._current_method: nodes.MethodDecl | None = None
+        self._current_constructor: nodes.ConstructorDecl | None = None
         self._locals: dict[str, nodes.TypeName] = {}
         self._annotations: dict[nodes.Expression, CliteType] = {}
         self._errors: list[SemanticError] = []
@@ -152,11 +157,7 @@ class TypeChecker:
                                       "'this' só pode ser usado dentro de método")
                 return self._current_class
             case nodes.NewObject():
-                try:
-                    self._classes.lookup(expression.class_name, expression.line, expression.column)
-                except SemanticError as error:
-                    self._errors.append(error)
-                    return None
+                self._check_constructor_call(expression)
                 return expression.class_name
             case nodes.MemberAccess():
                 return self._check_member_access(expression)
@@ -225,6 +226,32 @@ class TypeChecker:
                 valid = False
         return method.return_type if valid else None
 
+    def _check_constructor_call(self, expression: nodes.NewObject) -> None:
+        try:
+            info = self._classes.lookup(expression.class_name, expression.line, expression.column)
+        except SemanticError as error:
+            self._errors.append(error)
+            return
+        constructor = info.constructor
+        expected = () if constructor is None else constructor.parameter_types
+        if len(expression.arguments) != len(expected):
+            self._errors.append(SemanticError(
+                expression.line,
+                expression.column,
+                f"construtor de '{expression.class_name}' espera {len(expected)} argumento(s)",
+                ERROR_CODE_CONSTRUCTOR_ARGUMENTS,
+            ))
+            return
+        for argument, parameter in zip(expression.arguments, expected, strict=True):
+            argument_type = self.check_expression(argument)
+            if argument_type is not None and not self._is_assignable(argument_type, parameter):
+                self._errors.append(SemanticError(
+                    argument.line,
+                    argument.column,
+                    f"argumento incompatível: {argument_type} não é atribuível a {parameter}",
+                    ERROR_CODE_CONSTRUCTOR_ARGUMENTS,
+                ))
+
     def check_method(self, class_name: str, method: nodes.MethodDecl) -> None:
         """Checa corpo de método no contexto de classe e assinatura."""
         old_class, old_method, old_locals = self._current_class, self._current_method, self._locals
@@ -238,6 +265,23 @@ class TypeChecker:
             self._errors.append(SemanticError(method.line, method.column,
                 f"método '{method.name}' termina sem return", ERROR_CODE_MISSING_RETURN))
         self._current_class, self._current_method, self._locals = old_class, old_method, old_locals
+
+    def check_constructor(self, class_name: str, constructor: nodes.ConstructorDecl) -> None:
+        old_class = self._current_class
+        old_method = self._current_method
+        old_constructor = self._current_constructor
+        old_locals = self._locals
+        self._current_class = class_name
+        self._current_method = None
+        self._current_constructor = constructor
+        self._locals = {parameter.name: parameter.type for parameter in constructor.parameters}
+        self._register_local_declarations(constructor.declarations)
+        for command in constructor.commands:
+            self._check_method_command(command)
+        self._current_class = old_class
+        self._current_method = old_method
+        self._current_constructor = old_constructor
+        self._locals = old_locals
 
     def _register_local_declarations(self, declarations: tuple[nodes.Declaration, ...]) -> None:
         visible = {field.name for field in self._classes.all_fields(self._current_class)} if self._current_class else set()
@@ -293,6 +337,14 @@ class TypeChecker:
                 f"condição deve ser bool, encontrado {result}", ERROR_CODE_CONDITION_TYPE))
 
     def _check_method_return(self, statement: nodes.Return) -> None:
+        if self._current_constructor is not None:
+            self._errors.append(SemanticError(
+                statement.line,
+                statement.column,
+                "return não é permitido em construtor",
+                ERROR_CODE_CONSTRUCTOR_RETURN,
+            ))
+            return
         expected = self._current_method.return_type if self._current_method else "void"
         actual = None if statement.expression is None else self.check_expression(statement.expression)
         valid = (expected == "void" and actual is None) or (expected != "void" and actual is not None)
@@ -473,6 +525,7 @@ class ProgramChecker:
         except SemanticError as error:
             self._errors.append(error)
         self._validate_overrides()
+        self._validate_super_constructors()
         self._register_declarations(program.declarations)
         for command in program.commands:
             self._check_command(command)
@@ -481,7 +534,24 @@ class ProgramChecker:
                 previous = len(self._expressions.errors)
                 self._expressions.check_method(class_name, method.declaration)
                 self._errors.extend(self._expressions.errors[previous:])
+            if info.constructor is not None:
+                previous = len(self._expressions.errors)
+                self._expressions.check_constructor(class_name, info.constructor.declaration)
+                self._errors.extend(self._expressions.errors[previous:])
         return self.errors
+
+    def _validate_super_constructors(self) -> None:
+        for info in self._classes.classes.values():
+            if info.ancestor is None:
+                continue
+            parent = self._classes.lookup(info.ancestor, info.declaration.line, info.declaration.column)
+            if parent.constructor is not None and parent.constructor.parameter_types:
+                self._errors.append(SemanticError(
+                    info.declaration.line,
+                    info.declaration.column,
+                    f"superclasse '{parent.name}' exige construtor sem parâmetros",
+                    ERROR_CODE_SUPER_CONSTRUCTOR,
+                ))
 
     def _validate_overrides(self) -> None:
         for info in self._classes.classes.values():
