@@ -36,6 +36,7 @@ ERROR_CODE_INDEX_OUT_OF_RANGE = "E4003"
 ERROR_CODE_CHAR_RANGE = "E4004"
 ERROR_CODE_UNSUPPORTED = "E9000"
 ERROR_CODE_UNDEFINED_FIELD = "E4102"
+ERROR_CODE_UNDEFINED_OBJECT = "E4101"
 ERROR_CODE_MISSING_RETURN = "E4103"
 VOID_CALL_RESULT = 0
 
@@ -194,7 +195,9 @@ class Evaluator:
         value = cast(DefinedValue, self.evaluate(node.source, state))
         name = node.target.name
         if self._frame is not None and name in self._frame.bindings:
-            self._frame.bindings[name] = _widen(value, cast(nodes.CliteType, type_of(self._frame.bindings[name])))
+            self._frame.bindings[name] = _widen(
+                value, cast(nodes.CliteType, type_of(self._frame.bindings[name]))
+            )
         else:
             state.set(name, _widen(value, cast(nodes.CliteType, type_of(state.get(name)))))
 
@@ -256,6 +259,8 @@ class Evaluator:
         return value
 
     def _object(self, value: Value, node: Any) -> ObjectValue:
+        if isinstance(value, Undef):
+            raise _error(node, "objeto usado sem valor (undef)", ERROR_CODE_UNDEFINED_OBJECT)
         if not isinstance(value, ObjectValue):
             raise _error(node, "receptor não é objeto")
         return value
@@ -283,21 +288,28 @@ class Evaluator:
         return cast(RuntimeValue, value)
 
     def _method(self, class_name: str, name: str, node: nodes.Expression) -> MethodInfo:
-        current = self._classes.lookup(class_name, node.line, node.column)
-        while True:
-            if name in current.methods:
-                return current.methods[name]
-            if current.ancestor is None:
-                break
-            current = self._classes.lookup(current.ancestor, node.line, node.column)
+        method = self._classes.dynamic_method(class_name, name)
+        if method is not None:
+            return method
         raise _error(node, f"método '{name}' não encontrado")
 
     def _call(self, node: nodes.MethodCall, state: State) -> RuntimeValue:
-        receiver = (
-            self._frame.this
-            if node.receiver is None and self._frame is not None
-            else self._object(self.evaluate(cast(nodes.Expression, node.receiver), state), node)
-        )
+        if node.receiver is None and self._frame is not None:
+            receiver = self._frame.this
+        else:
+            receiver_expression = cast(nodes.Expression, node.receiver)
+            raw_receiver = (
+                self._frame.bindings[receiver_expression.name]
+                if self._frame is not None
+                and isinstance(receiver_expression, nodes.VarRef)
+                and receiver_expression.name in self._frame.bindings
+                else state.get(receiver_expression.name)
+                if isinstance(receiver_expression, nodes.VarRef)
+                else None
+            )
+            if isinstance(raw_receiver, Undef):
+                raise _error(node, "objeto usado sem valor (undef)", ERROR_CODE_UNDEFINED_OBJECT)
+            receiver = self._object(self.evaluate(receiver_expression, state), node)
         if receiver is None:
             raise _error(node, "chamada sem receptor")
         method = self._method(receiver.class_name, node.name, node)
@@ -325,7 +337,9 @@ class Evaluator:
         finally:
             self._frame = previous
         if method.return_type != "void":
-            raise _error(node, f"método '{node.name}' terminou sem return", ERROR_CODE_MISSING_RETURN)
+            raise _error(
+                node, f"método '{node.name}' terminou sem return", ERROR_CODE_MISSING_RETURN
+            )
         return IntValue(VOID_CALL_RESULT)
 
     def _read_element(self, node: nodes.ArrayRef, state: State) -> DefinedValue:

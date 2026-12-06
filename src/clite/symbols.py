@@ -78,22 +78,32 @@ class ClassTable:
             for member in declaration.members:
                 if isinstance(member, nodes.FieldDecl):
                     if member.name in methods:
-                        raise SemanticError(member.line, member.column,
-                            f"nome '{member.name}' colide com método", ERROR_CODE_FIELD_DUPLICATE)
+                        raise SemanticError(
+                            member.line,
+                            member.column,
+                            f"nome '{member.name}' colide com método",
+                            ERROR_CODE_FIELD_DUPLICATE,
+                        )
                     if member.name in fields:
                         raise SemanticError(
-                            member.line, member.column,
+                            member.line,
+                            member.column,
                             f"campo '{member.name}' já declarado na classe '{declaration.name}'",
                             ERROR_CODE_FIELD_DUPLICATE,
                         )
                     fields[member.name] = member
                 else:
                     if member.name in fields:
-                        raise SemanticError(member.line, member.column,
-                            f"nome '{member.name}' colide com campo", ERROR_CODE_METHOD_DUPLICATE)
+                        raise SemanticError(
+                            member.line,
+                            member.column,
+                            f"nome '{member.name}' colide com campo",
+                            ERROR_CODE_METHOD_DUPLICATE,
+                        )
                     if member.name in methods:
                         raise SemanticError(
-                            member.line, member.column,
+                            member.line,
+                            member.column,
                             f"método '{member.name}' já declarado na classe '{declaration.name}'",
                             ERROR_CODE_METHOD_DUPLICATE,
                         )
@@ -134,7 +144,9 @@ class ClassTable:
         result: list[ClassInfo] = []
         current = self.lookup(name)
         while current.ancestor is not None:
-            current = self.lookup(current.ancestor, current.declaration.line, current.declaration.column)
+            current = self.lookup(
+                current.ancestor, current.declaration.line, current.declaration.column
+            )
             result.append(current)
         return tuple(result)
 
@@ -169,6 +181,17 @@ class ClassTable:
                 return ancestor.methods[member]
         return None
 
+    def dynamic_method(self, class_name: str, member: str) -> MethodInfo | None:
+        """Resolve pelo tipo dinâmico: classe concreta antes dos ancestrais."""
+        current = self.lookup(class_name)
+        while True:
+            method = current.methods.get(member)
+            if method is not None:
+                return method
+            if current.ancestor is None:
+                return None
+            current = self.lookup(current.ancestor)
+
     def is_subtype(self, source: str, target: str) -> bool:
         """Retorna se `source` é `target` ou uma subclasse transitiva."""
         if source == target:
@@ -185,15 +208,22 @@ class ClassTable:
     def _validate_ancestry(self, name: str, visiting: set[str]) -> None:
         if name in visiting:
             info = self._classes[name]
-            raise SemanticError(info.declaration.line, info.declaration.column,
-                                f"ciclo na herança de '{name}'", ERROR_CODE_INHERITANCE_CYCLE)
+            raise SemanticError(
+                info.declaration.line,
+                info.declaration.column,
+                f"ciclo na herança de '{name}'",
+                ERROR_CODE_INHERITANCE_CYCLE,
+            )
         info = self._classes[name]
         if info.ancestor is None:
             return
         if info.ancestor not in self._classes:
-            raise SemanticError(info.declaration.line, info.declaration.column,
-                                f"classe ancestral '{info.ancestor}' não declarada",
-                                ERROR_CODE_INHERITANCE_CYCLE)
+            raise SemanticError(
+                info.declaration.line,
+                info.declaration.column,
+                f"classe ancestral '{info.ancestor}' não declarada",
+                ERROR_CODE_INHERITANCE_CYCLE,
+            )
         self._validate_ancestry(info.ancestor, visiting | {name})
 
     def _validate_field_visibility(self, name: str) -> None:
@@ -202,7 +232,8 @@ class ClassTable:
         for field in info.fields.values():
             if field.name in inherited:
                 raise SemanticError(
-                    field.line, field.column,
+                    field.line,
+                    field.column,
                     f"campo '{field.name}' esconde campo ancestral",
                     ERROR_CODE_FIELD_DUPLICATE,
                 )
