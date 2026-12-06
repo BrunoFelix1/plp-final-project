@@ -7,6 +7,13 @@ ASCII imprimível e preservação dos operadores compostos.
 import itertools
 import string
 
+from hypothesis import given
+from hypothesis import strategies as st
+
+from clite.errors import LexicalError
+from clite.lexer.lexer import INITIAL_COLUMN, INITIAL_LINE, tokenize
+from clite.lexer.operators import OPERATORS
+from clite.lexer.tags import Tag
 from conftest import (
     LEXEMES,
     MAX_LEXEMES_PER_SOURCE,
@@ -16,13 +23,6 @@ from conftest import (
     SEPARATORS,
     SINGLE_SPACE,
 )
-from hypothesis import given
-from hypothesis import strategies as st
-
-from clite.errors import LexicalError
-from clite.lexer.lexer import INITIAL_COLUMN, INITIAL_LINE, tokenize
-from clite.lexer.operators import OPERATORS
-from clite.lexer.tags import Tag
 
 WHITESPACE = st.sampled_from(["", " ", "\t", "\n"])
 IDENTIFIER_SUFFIX = st.text(
