@@ -92,20 +92,23 @@ def test_unreadable_file_is_a_usage_error(
 # Portanto, nao deve continuar sendo testado como
 # uma funcionalidade nao implementada.
 #
-# parse e check permanecem pendentes na CLI.
+# parse e check são cobertos pelo ticket 033.
 # ================================================= #
 
 
 @pytest.mark.parametrize("command", ["parse", "check"])
-def test_other_commands_are_still_not_implemented(
+def test_parse_e_check_sao_implementados(
     command: str, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     program = tmp_path / "programa.clite"
     program.write_text("int main() { int x; }", encoding="utf-8")
     code, out, err = run_cli([command, str(program)], capsys)
-    assert code == EXIT_USAGE_ERROR
-    assert out == ""
-    assert "E9000 não implementado" in err
+    assert code == EXIT_OK
+    assert err == ""
+    if command == "parse":
+        assert "Program" in out
+    else:
+        assert out == ""
 
 
 def test_there_are_at_least_three_goldens() -> None:

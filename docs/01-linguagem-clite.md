@@ -207,6 +207,13 @@ Nesta notação, `declarações` e `comandos` são campos do nó `Programa`, nã
 produções da gramática concreta. `Conversão` representa `Tipo ( Expressão )` e
 é uma expressão explícita na AST.
 
+O comando `clite parse` exibe essa mesma árvore usando os nomes das classes
+implementadas (`Program`, `VarDecl`, `ArrayDecl`, `Assign`, `If`, `While`,
+`Block`, `Skip`, `Print`, `VarRef`, `ArrayRef`, `Binary`, `Unary`, `Convert` e
+os literais). Os campos são indentados e as posições `line`/`column` aparecem
+na saída. Com `--json`, cada nó usa `type` para o nome da classe e preserva o
+tipo declarado de uma declaração no campo `value_type`.
+
 Arrays são de tamanho fixo e o tamanho é um **literal inteiro** na declaração,
 não uma expressão (`int v[n];` é erro). Blocos **não** introduzem escopo: todas
 as variáveis do programa pertencem ao mesmo mapa de tipos (Apêndice A.3). Essa
