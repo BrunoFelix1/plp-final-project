@@ -100,6 +100,14 @@ para a extensão descrita em `docs/02`.
 | Aliasing de objeto | `a = c; a.pernas = 3;` | muda também `c.pernas` |
 | Campo `undef` | `print(c.pernas);` após `new` | `E4102` |
 | Método sem `return` | caminho que cai no fim | `E4103` |
+| Construtor implícito | classe sem construtor; `new C()` | válido; campos iniciam `undef` |
+| Construtor com parâmetros | `new Ponto(1, 2)` | inicializa e altera estado observável |
+| Nome inválido | construtor com nome diferente da classe | `E3111` |
+| Construtor duplicado | duas declarações na mesma classe | `E3112` |
+| Argumento incompatível | aridade/tipo incorreto em `new C(...)` | `E3113` |
+| Retorno em construtor | `return 1;` no corpo | `E3114` |
+| Chamada indevida | `obj.C();` | `E3115` |
+| Superclasse sem construtor vazio | `class B extends A` com `A` só parametrizada | `E3116` |
 
 ## 5. Como testar
 
@@ -110,3 +118,21 @@ para a extensão descrita em `docs/02`.
   `while (true)` falhe o teste em vez de travar o CI.
 - Todo caso desta tabela precisa de teste com o mesmo nome do caso, para que a
   documentação e a suíte não divirjam.
+
+## 6. Lacunas rastreáveis após a revisão do ticket #25
+
+Estas linhas não mudam a semântica aceita. Elas registram a diferença entre a
+v1 implementada e o desenho OO futuro, ou uma cobertura que ainda precisa de
+checagem humana.
+
+| ID | Lacuna | Estado | Próxima ação rastreável |
+| --- | --- | --- | --- |
+| L-01 | Gramática OO ainda não pertence à v1 | Futura | #26 atualiza o desenho e o delta documental |
+| L-02 | Classes, `new`, campos, `this` e chamadas ainda não são v1 | Futura | #27–#29 implementam em incrementos |
+| L-03 | Tipos OO, override e despacho dinâmico ainda não têm execução v1 | Futura | #30–#31; demos em #32 |
+| L-04 | Tutorial e exemplos OO dependem da implementação | Futura | #34, após #26–#32 |
+| L-05 | Relação caso ↔ teste deve ser conferida no gate | Em verificação | #24; revisar nomes e resultados antes do release |
+
+Não foi encontrada lacuna sem estado ou sem próximo responsável. D-01–D-23
+continuam aceitas conforme a matriz de revisão em [`docs/05-decisoes.md`](05-decisoes.md);
+“Futura” nesta tabela descreve implementação, não rejeição da decisão.

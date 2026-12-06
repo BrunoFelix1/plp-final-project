@@ -37,11 +37,12 @@ programa.clite → [lexer] → tokens → [parser] → AST → [checker] → [in
 **v2 — orientação a objetos** (`docs/02-extensao-oo.md`)
 
 - classes com campos e métodos, herança simples (`extends`);
+- construtores explícitos com o nome da classe e parâmetros;
 - `new`, `this`, acesso a campo, chamada de método;
 - sobreescrita e polimorfismo por despacho dinâmico.
 
-**Fora de escopo:** classe abstrata, interface, reflexão, construtores,
-sobrecarga, `null`, exceções, funções de topo, geração de código de máquina.
+**Fora de escopo:** classe abstrata, interface, reflexão, overload, `super(...)`
+explícito, `null`, exceções, funções de topo, geração de código de máquina.
 As justificativas estão em [`docs/05-decisoes.md`](docs/05-decisoes.md).
 
 ## Começando
@@ -110,6 +111,7 @@ o `uv.lock` versionado.
 
 ```bash
 make check              # lint + tipos + testes (mesmo conjunto do CI)
+uv run pytest --cov --cov-report=term-missing  # cobertura mínima de 85%
 make test               # apenas os testes
 ```
 
@@ -120,6 +122,7 @@ uv run ruff check .
 uv run ruff format --check .
 uv run mypy src
 uv run pytest
+uv run pytest --cov --cov-report=term-missing
 ```
 
 Se você usa **Git Bash** ou **WSL** no Windows, os comandos do Linux/macOS

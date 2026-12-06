@@ -298,6 +298,7 @@ que o parser passou a aceitar. Documento e código nunca entram separados.
 | `feat: 031` | §8 (semântica): despacho dinâmico e busca na hierarquia |
 | `feat: 032` | §3 e §8: exemplo OO e gramática final da v2 |
 | `feat: 033` | §3/§6: corrigir divergência entre AST exibida e gramática |
+| `feat: 039` | revisão de `docs/02`, decisões e testes; nenhuma produção OO entra em `docs/01` antes do parser |
 | `docs: 034` | revisão integral: manual, gramática e comportamento |
 | `chore: 035` | congelar a gramática da release 1.0.0 |
 | `chore: 036` | auditoria `docs/01` × parser, sem divergência |
