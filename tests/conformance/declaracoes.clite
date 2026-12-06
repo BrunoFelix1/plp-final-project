@@ -1,0 +1,15 @@
+// Quatro tipos primitivos e atribuição antes da leitura (A.3–A.4).
+int main() {
+    int numero;
+    float real;
+    bool flag;
+    char letra;
+    numero = 7;
+    real = 2.5;
+    flag = true;
+    letra = 'A';
+    print(numero);
+    print(real);
+    print(flag);
+    print(letra);
+}

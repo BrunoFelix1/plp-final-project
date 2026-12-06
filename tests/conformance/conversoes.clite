@@ -1,0 +1,14 @@
+// Conversões explícitas e truncamento em direção a zero (A.9, D-23).
+int main() {
+    int numero;
+    float real;
+    char letra;
+    numero = int(3.9);
+    real = float(2);
+    letra = char(65);
+    print(numero);
+    print(real);
+    print(letra);
+    print(int(letra));
+    print(int(-3.9));
+}

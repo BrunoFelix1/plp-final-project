@@ -1,0 +1,10 @@
+// O operando não necessário não lê undef nem divide por zero.
+int main() {
+    int indefinido;
+    bool resultado;
+    resultado = false && (indefinido > 0);
+    print(resultado);
+    resultado = true || (1 / 0 > 0);
+    print(resultado);
+    print(!(false || true));
+}

@@ -1,0 +1,6 @@
+// char(10) produz nova linha sem adicionar escapes aos literais (D-23).
+int main() {
+    print(char(10));
+    print(0);
+    print(1);
+}

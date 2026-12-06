@@ -1,0 +1,8 @@
+// Precedência, associatividade e divisão/resto com sinal do dividendo.
+int main() {
+    print(2 + 3 * 4);
+    print((2 + 3) * 4);
+    print(-7 / 2);
+    print(-7 % 2);
+    print(10 - 3 - 2);
+}
