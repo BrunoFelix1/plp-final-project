@@ -95,6 +95,7 @@ htmlcov/
 coverage.xml
 .benchmarks/
 *.dot
+.hypothesis/
 
 # Saídas esperadas dos testes de conformidade fazem parte do repositório
 !tests/conformance/*.out

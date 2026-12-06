@@ -1,7 +1,7 @@
 # Decisões de projeto (ADRs resumidos)
 
 > Cada decisão tem: contexto, escolha, alternativas e consequência.
-> **Status:** as decisões D-01 a D-22 foram aceitas pelo mantenedor. Revisões
+> **Status:** as decisões D-01 a D-24 foram aceitas pelo mantenedor. Revisões
 > futuras exigem um novo `D-NN` ou emenda à
 > constituição, com justificativa.
 
@@ -18,7 +18,7 @@
 | D-07 | Conversão `bool(x)` | rejeitada | Aceita |
 | D-08 | Operador `%` | resto inteiro, proibido em float | Aceita |
 | D-09 | Objetos | referência; campos `undef` | Aceita |
-| D-10 | Construtores | fora de escopo | Superada por D-22 |
+| D-10 | Construtores | fora de escopo | Superada por D-24 |
 | D-11 | Arrays | só primitivos, tamanho literal | Aceita |
 | D-12 | Erros | léxico/sintático param; tipos acumulam | Aceita |
 | D-13 | Board | GitHub Projects v2 por usuário, vinculado ao repo | Aceita |
@@ -30,7 +30,9 @@
 | D-19 | `float` recebe `int` | alargamento só na atribuição | Aceita |
 | D-20 | Divisão `float` por zero | `E4002` | Aceita |
 | D-21 | Array de tamanho zero | vazio; todo acesso `E4003` | Aceita |
-| D-22 | Construtores OO | explícitos, um por classe, sem `super(...)` | Aceita |
+| D-22 | Recuperação sintática | modo pânico até `--max-errors` (padrão 1) | Aceita |
+| D-23 | Faixa de `char(n)` | ASCII `[0, 127]`; fora é `E4004` | Aceita |
+| D-24 | Construtores OO | explícitos, um por classe, sem `super(...)` | Aceita |
 
 ---
 
@@ -166,7 +168,7 @@ referência mental dos alunos.
 explicitamente. Construtores exigem resolução de chamada, `super` implícito,
 ordem de inicialização e novas regras de tipo — escopo grande para o prazo.
 
-**Status.** Esta decisão foi superada por D-22 após a revisão do professor. A
+**Status.** Esta decisão foi superada por D-24 após a revisão do professor. A
 alternativa e o racional permanecem registrados para explicar a mudança.
 
 **Alternativa.** Um “construtor padrão” que zera campos: descartado, porque
@@ -314,7 +316,48 @@ Descartadas.
 
 ---
 
-## D-22 — Construtor explícito mínimo
+## D-22 — Recuperação sintática em modo pânico
+
+D-12 manda o parser parar na primeira falha. Para relatar mais de um erro por
+execução (Compiladores §4.4), o parser aceita `max_errors` (CLI: `--max-errors N`,
+inteiro ≥ 1). O **padrão continua 1**, então D-12 vale sem a flag. Com `N > 1`, ao
+falhar numa declaração ou num comando, descarta tokens até `;` (consumido), `}`,
+EOF ou início de comando (declaração só sincroniza em `;`) e segue. Toda recuperação
+consome ao menos um token, o que garante término. Erro na mesma posição não conta
+duas vezes; erro léxico aborta tudo (o lexer não se recupera).
+
+`parse_program()` levanta o primeiro erro e deixa a lista completa em
+`Parser.errors`; assim os chamadores atuais não mudam.
+
+**Alternativas.** Produções de erro na gramática (poluem `docs/01`); inserir um `;`
+fantasma (esconde o defeito); recuperar dentro de expressões (erros em cascata).
+Descartadas.
+
+**Consequência.** Linhas novas em `docs/06` §2; testes em `tests/unit/test_errors.py`
+(ticket 019).
+
+---
+
+## D-23 — Faixa de `char(n)`
+
+`docs/01` §7.6 define `char(x)` com operando `int`, mas não fixava a faixa; o
+avaliador chamava `chr(n)` e devolvia qualquer ponto de código (ou estourava
+com `ValueError` para negativos). A escolha é ASCII completo, `[0, 127]`: cobre
+imprimíveis e controles, com bordas simples de testar. A conversão pode produzir
+controles como `char(10)` (nova linha); literais continuam limitados a caracteres
+imprimíveis e não aceitam escapes (`docs/01` §4.3). Fora da faixa é `E4004` na
+execução, na posição da conversão (política D-12, como `E4002`/`E4003`).
+
+**Alternativas.** Somente imprimível 32–126 (limitaria a conversão e impediria
+produzir controles como `char(10)`); faixa Unicode (ampliaria o domínio ASCII
+adotado pela linguagem). Descartadas.
+
+**Consequência.** Linhas em `docs/01` §7.6/§8 e `docs/06` §4; testes em
+`tests/unit/interpreter/test_casts.py`.
+
+---
+
+## D-24 — Construtor explícito mínimo
 
 **Contexto.** A revisão do professor identificou que objetos precisam de uma
 operação de inicialização observável. A decisão D-10 excluía construtores, mas
@@ -342,7 +385,7 @@ construção.
 ## Registro de aceitação
 
 Em **17/11/2026**, o mantenedor do projeto aceitou as decisões **D-01 a D-15**
-como estavam descritas neste documento. Em **01/12/2026**, D-22 passou a reger
+como estavam descritas neste documento. Em **01/12/2026**, D-24 passou a reger
 os construtores OO após a revisão do professor. Isso inclui, explicitamente:
 
 | Decisão | Efeito prático |
@@ -350,10 +393,10 @@ os construtores OO após a revisão do professor. Isso inclui, explicitamente:
 | D-01 | palavras-chave em inglês (`if`, `else`, `while`, `true`, `false`) |
 | D-03 | palavras da v2 reservadas já na v1 |
 | D-04 | `print(expr);` como instrução nativa de observabilidade |
-| D-10 | sem construtores definidos pelo usuário; superada por D-22 |
+| D-10 | sem construtores definidos pelo usuário; superada por D-24 |
 | D-14 | licença MIT |
 | D-15 | sem funções de topo e variáveis globais do Apêndice A.5 |
-| D-22 | construtor explícito mínimo e `super()` implícito sem argumentos |
+| D-24 | construtor explícito mínimo e `super()` implícito sem argumentos |
 
 A partir desta data, mudar qualquer uma delas exige:
 

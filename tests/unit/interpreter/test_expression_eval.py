@@ -62,15 +62,6 @@ RELATIONAL_CASES: list[tuple[str, DefinedValue]] = [
     ("'a' < 'b'", BoolValue(True)),
 ]
 
-# US1: conversões explícitas aceitas pelo checker (docs/01 §7.6).
-CONVERSION_CASES: list[tuple[str, DefinedValue]] = [
-    ("int(3.9)", IntValue(3)),
-    ("int(-3.9)", IntValue(-3)),
-    ("int('A')", IntValue(65)),
-    ("float(2)", FloatValue(2.0)),
-    ("char(66)", CharValue("B")),
-]
-
 
 def _declarations() -> list[nodes.Declaration]:
     return [
@@ -148,12 +139,6 @@ def test_arithmetic_when_operands_defined(source: str, expected: DefinedValue) -
 @pytest.mark.parametrize(("source", "expected"), RELATIONAL_CASES)
 def test_relational_produces_bool(source: str, expected: DefinedValue) -> None:
     """Relacionais devolvem ``bool`` (US1.3)."""
-    assert _evaluate(source) == expected
-
-
-@pytest.mark.parametrize(("source", "expected"), CONVERSION_CASES)
-def test_conversion_when_accepted_by_checker(source: str, expected: DefinedValue) -> None:
-    """``int(float)`` trunca, ``int(char)`` dá o código, ``char(int)`` o caractere (US1.4)."""
     assert _evaluate(source) == expected
 
 

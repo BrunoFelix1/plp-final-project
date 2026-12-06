@@ -11,7 +11,7 @@
 
 ## Phase 2: Foundational
 
-- [X] T002 [Core] Registrar D-22 em `docs/05-decisoes.md` e emendar o princípio VI em `.specify/memory/constitution.md` para permitir o construtor explícito mínimo — revisão documental
+- [X] T002 [Core] Registrar D-24 em `docs/05-decisoes.md` e emendar o princípio VI em `.specify/memory/constitution.md` para permitir o construtor explícito mínimo — revisão documental
 - [X] T003 [P] [Core] Atualizar a ordem e as dependências da revisão em `docs/04-plano-de-aprendizado.md` e `docs/01-linguagem-clite.md` §12 — conferir referências aos tickets #27–#32 e #62
 
 ## Phase 3: User Story 1 (P1) — Gramática OO coerente

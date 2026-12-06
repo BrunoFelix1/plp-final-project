@@ -162,7 +162,8 @@ erro E3001 (linha 4, coluna 9): variável 'x' não declarada
 Regras:
 
 - o lexer para no primeiro erro léxico (não há como continuar com segurança);
-- o parser para no primeiro erro, mas a CLI aceita `--max-errors N` no futuro;
+- o parser para no primeiro erro por padrão; com `--max-errors N` (`parse`, `check` e
+  `run`) ele se recupera em modo pânico e relata até `N` erros sintáticos (D-22);
 - o checker coleta todos os erros de tipo antes de abortar;
 - a mensagem sempre inclui linha e coluna e nunca mostra stack trace.
 
@@ -174,6 +175,7 @@ clite parse   programa.clite     # mostra a AST em formato de árvore
 clite check   programa.clite     # só verifica tipos
 clite run     programa.clite     # executa; imprime o que `print` produzir
 clite run     programa.clite --dump-state   # estado final das variáveis
+clite parse   programa.clite --max-errors 3 # até 3 erros sintáticos (padrão 1)
 ```
 
 Códigos de saída: `0` sucesso, `1` erro de programa (léxico/sintático/tipo),

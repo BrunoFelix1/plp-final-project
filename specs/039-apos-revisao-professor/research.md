@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | Construtor | um por classe, nome igual à classe, parâmetros opcionais, `new C(args)` | atende a orientação sem overload/override |
 | Herança | `super()` implícito sem argumentos; superclasse precisa aceitar zero argumentos | evita inferência e mantém `super(...)` fora da linguagem |
-| Governança | criar D-22 para superseder D-10 e emendar o princípio VI | D-10 e a constituição hoje proíbem construtores |
+| Governança | criar D-24 para superseder D-10 e emendar o princípio VI | D-10 e a constituição hoje proíbem construtores |
 | Testes | oráculo específico por fase e comparação de resultado | cobertura ou ausência de exceção não detectam implementação vazia |
 | Escopo | documentar contrato agora; implementar OO em #27–#32 | parser, AST, símbolos e evaluator atuais ainda são v1 |
 

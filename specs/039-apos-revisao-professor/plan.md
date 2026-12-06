@@ -34,13 +34,13 @@ construtores e melhora a prova da v1; a implementação OO permanece nos tickets
 | Princípio | Como este plano cumpre |
 | --- | --- |
 | I. Aprendizado | evolução de gramática, construtores e oráculos de teste |
-| II. Fidelidade à gramática | D-22 e `docs/02`; `docs/01` só acompanha parser OO |
+| II. Fidelidade à gramática | D-24 e `docs/02`; `docs/01` só acompanha parser OO |
 | III. Fatia pequena | revisão + testes observáveis; runtime OO fica em #27–#32 |
 | IV. Teste primeiro | asserts de tokens, AST, estado, saída e diagnósticos |
 | V. Python padrão | nenhuma dependência de runtime nova |
 | VI. Escopo | sem funções de topo, overload, `null` ou `super(...)` explícito |
 
-Violações: nenhuma após registrar D-22 e emendar o princípio VI para permitir o
+Violações: nenhuma após registrar D-24 e emendar o princípio VI para permitir o
 modelo mínimo de construtores; a emenda ocorre antes de qualquer código OO.
 
 ## Project Structure
@@ -60,8 +60,8 @@ símbolos e valores entram nas fatias OO existentes.
 
 | Pergunta | Resposta | Fonte |
 | --- | --- | --- |
-| Construtor e herança | um construtor por classe; `new C(args)`; `super()` implícito sem argumentos | D-22; `docs/02` §§2–5 |
-| D-10 e constituição | D-22 supersede D-10; emendar princípio VI antes do código OO | `docs/05`; constituição VI |
+| Construtor e herança | um construtor por classe; `new C(args)`; `super()` implícito sem argumentos | D-24; `docs/02` §§2–5 |
+| D-10 e constituição | D-24 supersede D-10; emendar princípio VI antes do código OO | `docs/05`; constituição VI |
 | Testes observáveis | comparar resultado real por fase; erros por código/linha/coluna | constituição IV/T2; `docs/06` |
 | Lexer | manter maior casamento, lookahead e dicionário; ampliar casos/propriedades | Tucker, §2.3.1; `docs/01` §4 |
 | Escopo | esta feature não implementa classes; #27–#32 implementam as fatias | `docs/04` M4; relatório de exploração |
@@ -78,7 +78,7 @@ símbolos e valores entram nas fatias OO existentes.
 
 - [x] O design preserva a execução direta da AST e o fluxo unidirecional.
 - [x] O construtor é explicitamente limitado: sem overload, override ou `super(...)`.
-- [x] D-22 e a emenda constitucional estão identificadas como pré-requisito do código OO.
+- [x] D-24 e a emenda constitucional estão identificadas como pré-requisito do código OO.
 - [x] Cada teste planejado tem um oráculo observável; cobertura não é usada como prova única.
 
 ## Complexity Tracking

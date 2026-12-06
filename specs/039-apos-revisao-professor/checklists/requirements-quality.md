@@ -14,7 +14,7 @@
 
 - [X] CHK001 — Cada FR-001–FR-005 está ligado a um cenário de aceitação e a uma tarefa futura ou atual? [Completeness, Spec §Requirements]
 - [X] CHK002 — A especificação distingue claramente o que este ticket documenta do que será implementado nos tickets OO #27–#32? [Scope, Spec §Assumptions]
-- [X] CHK003 — O requisito de emendar a constituição e registrar D-22 está explicitamente incluído antes de qualquer mudança OO? [Dependency, Plan §Constitution Check]
+- [X] CHK003 — O requisito de emendar a constituição e registrar D-24 está explicitamente incluído antes de qualquer mudança OO? [Dependency, Plan §Constitution Check]
 - [X] CHK004 — A documentação exigida inclui gramática, AST, tipos, semântica, erros e exemplos sem deixar alguma camada implícita? [Completeness, Spec §FR-001–FR-002]
 
 ## Clareza do contrato de construtores

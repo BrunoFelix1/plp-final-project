@@ -7,21 +7,11 @@ declaração, em ordem de inserção.
 from __future__ import annotations
 
 from clite.ast import nodes
+from clite.errors import SemanticError
 
 # Códigos E3xxx desta fatia (docs/06 §3; formato em docs/03 §5).
 ERROR_CODE_UNDECLARED = "E3001"
 ERROR_CODE_DUPLICATE = "E3002"
-
-
-class SemanticError(Exception):
-    """Erro semântico com código e posição no fonte (D-12; padrão da LexicalError)."""
-
-    def __init__(self, line: int, column: int, message: str, code: str) -> None:
-        self.code = code
-        self.line = line
-        self.column = column
-        self.message = message
-        super().__init__(f"erro {self.code} (linha {line}, coluna {column}): {message}")
 
 
 class SymbolTable:

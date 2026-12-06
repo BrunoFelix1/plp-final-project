@@ -12,6 +12,7 @@ from collections.abc import Callable
 from typing import Any, assert_never
 
 from clite.ast import nodes
+from clite.errors import RuntimeCliteError
 from clite.values import (
     ArrayValue,
     BoolValue,
@@ -28,7 +29,12 @@ from clite.values import (
 ERROR_CODE_UNDEFINED = "E4001"
 ERROR_CODE_DIVISION_BY_ZERO = "E4002"
 ERROR_CODE_INDEX_OUT_OF_RANGE = "E4003"
+ERROR_CODE_CHAR_RANGE = "E4004"
 ERROR_CODE_UNSUPPORTED = "E9000"
+
+# Faixa ASCII aceita por char(n) (docs/01 §7.6, D-23).
+CHAR_ASCII_MIN = 0
+CHAR_ASCII_MAX = 127
 
 # Folhas constantes da AST: viram o valor tipado correspondente.
 Literal = nodes.IntLiteral | nodes.FloatLiteral | nodes.BoolLiteral | nodes.CharLiteral
@@ -75,17 +81,6 @@ DIVISION_OPERATORS = frozenset({"/", "%"})
 SHORT_CIRCUIT_VALUES: dict[str, bool] = {"&&": False, "||": True}
 
 
-class RuntimeCliteError(Exception):
-    """Erro de execução: para no primeiro (D-12), com código, linha e coluna."""
-
-    def __init__(self, line: int, column: int, message: str, code: str) -> None:
-        self.code = code
-        self.line = line
-        self.column = column
-        self.message = message
-        super().__init__(f"erro {self.code} (linha {line}, coluna {column}): {message}")
-
-
 class Evaluator:
     """Visitante de expressões: devolve ``M(e, sigma)`` sem alterar estado nem AST."""
 
@@ -101,18 +96,44 @@ class Evaluator:
         match command:
             case nodes.Skip():
                 return
+
             case nodes.Block():
                 for child in command.commands:
                     self.execute(child, state)
+
             case nodes.Assign():
                 self._assign(command, state)
+
             case nodes.If():
                 self._if(command, state)
+
             case nodes.While():
                 # Livro: M(while b s, sigma) = M(while b s, M(s, sigma)) se b; senão sigma.
                 # A recursão é de cauda: o laço Python dá o mesmo estado sem limite de pilha.
                 while self._holds(command.test, state):
                     self.execute(command.body, state)
+
+            # ================================================= #
+            # Ticket 017 - Execucao da instrucao Print
+            #
+            # nodes.Print() --> Identifica o comando print.
+            # command.expression --> Expressao a ser avaliada.
+            # self.evaluate() --> Calcula o valor da expressao.
+            # value.value --> Recupera o valor Python.
+            # print() --> Exibe o resultado no terminal.
+            # ================================================= #
+
+            case nodes.Print():
+                value = self.evaluate(command.expression, state)
+
+                # ================================================= #
+                # Booleanos em CLite sao exibidos em minusculas.
+                # ================================================= #
+                if isinstance(value, BoolValue):
+                    print(str(value.value).lower())
+                else:
+                    print(value.value)
+
             case _:
                 assert_never(command)
 
@@ -159,6 +180,13 @@ class Evaluator:
                 return self._unary(expression, state)
             case nodes.Convert():
                 return self._convert(expression, state)
+            case nodes.PrintExpression():
+                raise RuntimeCliteError(
+                    expression.line,
+                    expression.column,
+                    "print não pode ser avaliado como expressão",
+                    ERROR_CODE_UNSUPPORTED,
+                )
             case _:
                 assert_never(expression)
 
@@ -248,8 +276,14 @@ class Evaluator:
                 return IntValue(ord(character))
             case "float", IntValue(value=number):
                 return FloatValue(float(number))
+            case "char", IntValue(value=number) if CHAR_ASCII_MIN <= number <= CHAR_ASCII_MAX:
+                return CharValue(chr(number))
             case "char", IntValue(value=number):
-                return CharValue(chr(number))  # fora de ASCII: ticket 021
+                raise _error(
+                    node,
+                    f"char({number}) fora do intervalo ASCII [{CHAR_ASCII_MIN}, {CHAR_ASCII_MAX}]",
+                    ERROR_CODE_CHAR_RANGE,
+                )
         raise _unchecked(node)
 
 
