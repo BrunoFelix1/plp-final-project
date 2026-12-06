@@ -4,7 +4,7 @@
 from pathlib import Path
 
 from clite.__main__ import main
-from clite.cli import EXIT_USAGE_ERROR
+from clite.cli import EXIT_OK, EXIT_USAGE_ERROR
 
 # ================================================= #
 # Teste dos subcomandos
@@ -36,11 +36,11 @@ def test_arquivo_inexistente(tmp_path: Path, capsys) -> None:
 
 
 # ================================================= #
-# Teste de comando nao implementado
+# Teste do comando parse
 # ================================================= #
 
 
-def test_comando_nao_implementado(tmp_path: Path, capsys) -> None:
+def test_parse_exibe_programa(tmp_path: Path, capsys) -> None:
     arquivo = tmp_path / "programa.clite"
     arquivo.write_text("int main() {}", encoding="utf-8")
 
@@ -48,5 +48,6 @@ def test_comando_nao_implementado(tmp_path: Path, capsys) -> None:
 
     saida = capsys.readouterr()
 
-    assert resultado == EXIT_USAGE_ERROR
-    assert "E9000 não implementado" in saida.err
+    assert resultado == EXIT_OK
+    assert "Program" in saida.out
+    assert saida.err == ""
