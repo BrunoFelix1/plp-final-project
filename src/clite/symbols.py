@@ -42,6 +42,11 @@ class ClassInfo:
     methods: Mapping[str, MethodInfo]
     declaration: nodes.ClassDecl
 
+    @property
+    def superclass(self) -> str | None:
+        """Nome alternativo explícito para o ancestral (vocabulário OO)."""
+        return self.ancestor
+
 
 def _readonly[T](values: dict[str, T]) -> Mapping[str, T]:
     return MappingProxyType(dict(values))
@@ -171,6 +176,20 @@ class SymbolTable:
 
     def __init__(self) -> None:
         self._declarations: dict[str, nodes.Declaration] = {}
+        self._class_table = ClassTable()
+
+    @property
+    def class_table(self) -> ClassTable:
+        """Tabela de classes associada à tabela geral do programa."""
+        return self._class_table
+
+    def collect_classes(self, classes: tuple[nodes.ClassDecl, ...]) -> None:
+        """Atalho para coletar as classes do programa nesta tabela."""
+        self._class_table.collect(classes)
+
+    def lookup_class(self, name: str, line: int = 0, column: int = 0) -> ClassInfo:
+        """Resolve uma classe registrada na tabela geral."""
+        return self._class_table.lookup(name, line, column)
 
     def declare(self, declaration: nodes.Declaration) -> None:
         """Registra a declaração; segundo registro do mesmo nome gera E3002."""
