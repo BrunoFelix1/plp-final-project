@@ -218,6 +218,7 @@ def test_division_by_zero_raises_e4002_at_operator(source: str, column: int) -> 
         _evaluate(source)
 
     assert (erro.value.code, erro.value.line, erro.value.column) == ("E4002", FIRST_LINE, column)
+    assert "divisão por zero" in str(erro.value)
 
 
 def test_array_reference_when_element_undef_is_e4001() -> None:

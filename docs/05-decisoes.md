@@ -1,8 +1,8 @@
 # Decisões de projeto (ADRs resumidos)
 
 > Cada decisão tem: contexto, escolha, alternativas e consequência.
-> **Status:** todas as decisões D-01 a D-15 foram aceitas pelo mantenedor em
-> **17/11/2026**. Revisões futuras exigem um novo `D-NN` ou emenda à
+> **Status:** as decisões D-01 a D-24 foram aceitas pelo mantenedor. Revisões
+> futuras exigem um novo `D-NN` ou emenda à
 > constituição, com justificativa.
 
 ## Índice
@@ -18,7 +18,7 @@
 | D-07 | Conversão `bool(x)` | rejeitada | Aceita |
 | D-08 | Operador `%` | resto inteiro, proibido em float | Aceita |
 | D-09 | Objetos | referência; campos `undef` | Aceita |
-| D-10 | Construtores | fora de escopo | Aceita |
+| D-10 | Construtores | fora de escopo | Superada por D-24 |
 | D-11 | Arrays | só primitivos, tamanho literal | Aceita |
 | D-12 | Erros | léxico/sintático param; tipos acumulam | Aceita |
 | D-13 | Board | GitHub Projects v2 por usuário, vinculado ao repo | Aceita |
@@ -32,6 +32,7 @@
 | D-21 | Array de tamanho zero | vazio; todo acesso `E4003` | Aceita |
 | D-22 | Recuperação sintática | modo pânico até `--max-errors` (padrão 1) | Aceita |
 | D-23 | Faixa de `char(n)` | ASCII `[0, 127]`; fora é `E4004` | Aceita |
+| D-24 | Construtores OO | explícitos, um por classe, sem `super(...)` | Aceita |
 
 ---
 
@@ -161,11 +162,14 @@ referência mental dos alunos.
 
 ---
 
-## D-10 · Sem construtores
+## D-10 · Sem construtores (histórica)
 
 `new C()` não executa código do usuário. O programa inicializa campos
 explicitamente. Construtores exigem resolução de chamada, `super` implícito,
 ordem de inicialização e novas regras de tipo — escopo grande para o prazo.
+
+**Status.** Esta decisão foi superada por D-24 após a revisão do professor. A
+alternativa e o racional permanecem registrados para explicar a mudança.
 
 **Alternativa.** Um “construtor padrão” que zera campos: descartado, porque
 `undef` é parte do ensino de semântica.
@@ -353,19 +357,46 @@ adotado pela linguagem). Descartadas.
 
 ---
 
+## D-24 — Construtor explícito mínimo
+
+**Contexto.** A revisão do professor identificou que objetos precisam de uma
+operação de inicialização observável. A decisão D-10 excluía construtores, mas
+`new` sem inicialização não representa esse requisito didático.
+
+**Escolha.** Uma classe pode declarar no máximo um construtor cujo nome é igual
+ao da classe. Ele recebe zero ou mais parâmetros, não possui tipo de retorno e
+é chamado por `new C(args)`. Uma classe sem declaração possui construtor
+implícito sem parâmetros. Não há overload, override ou `super(...)` explícito.
+Uma superclasse é inicializada por `super()` implícito sem argumentos; por isso,
+ela precisa ter construtor implícito ou construtor declarado sem parâmetros.
+
+**Alternativas.** Encaminhar os argumentos de `new` para a superclasse acopla
+assinaturas; inferir argumentos inventa valores; manter D-10 ignora a revisão.
+Todas foram descartadas.
+
+**Consequência.** A gramática OO ganha `DeclaraçãoConstrutor` e argumentos em
+`new`; os erros E3111–E3116 cobrem nome, duplicidade, argumentos, retorno,
+chamada indevida e superclasse sem construtor vazio. A constituição foi emendada
+para incluir esse escopo mínimo; `docs/01` só muda quando o parser implementar a
+construção.
+
+---
+
 ## Registro de aceitação
 
 Em **17/11/2026**, o mantenedor do projeto aceitou as decisões **D-01 a D-15**
-como estão descritas neste documento. Isso inclui, explicitamente:
+como estavam descritas neste documento. Em **01/12/2026**, D-24 passou a reger
+os construtores OO após a revisão do professor. Isso inclui, explicitamente:
 
 | Decisão | Efeito prático |
 | --- | --- |
 | D-01 | palavras-chave em inglês (`if`, `else`, `while`, `true`, `false`) |
 | D-03 | palavras da v2 reservadas já na v1 |
 | D-04 | `print(expr);` como instrução nativa de observabilidade |
-| D-10 | sem construtores definidos pelo usuário |
+| D-10 | sem construtores definidos pelo usuário; superada por D-24 |
 | D-14 | licença MIT |
 | D-15 | sem funções de topo e variáveis globais do Apêndice A.5 |
+| D-24 | construtor explícito mínimo e `super()` implícito sem argumentos |
 
 A partir desta data, mudar qualquer uma delas exige:
 

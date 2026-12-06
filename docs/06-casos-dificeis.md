@@ -100,6 +100,14 @@ para a extensão descrita em `docs/02`.
 | Aliasing de objeto | `a = c; a.pernas = 3;` | muda também `c.pernas` |
 | Campo `undef` | `print(c.pernas);` após `new` | `E4102` |
 | Método sem `return` | caminho que cai no fim | `E4103` |
+| Construtor implícito | classe sem construtor; `new C()` | válido; campos iniciam `undef` |
+| Construtor com parâmetros | `new Ponto(1, 2)` | inicializa e altera estado observável |
+| Nome inválido | construtor com nome diferente da classe | `E3111` |
+| Construtor duplicado | duas declarações na mesma classe | `E3112` |
+| Argumento incompatível | aridade/tipo incorreto em `new C(...)` | `E3113` |
+| Retorno em construtor | `return 1;` no corpo | `E3114` |
+| Chamada indevida | `obj.C();` | `E3115` |
+| Superclasse sem construtor vazio | `class B extends A` com `A` só parametrizada | `E3116` |
 
 ## 5. Como testar
 
@@ -110,3 +118,14 @@ para a extensão descrita em `docs/02`.
   `while (true)` falhe o teste em vez de travar o CI.
 - Todo caso desta tabela precisa de teste com o mesmo nome do caso, para que a
   documentação e a suíte não divirjam.
+
+### 5.1 Matriz de rastreabilidade
+
+| Grupo de casos | Testes que observam o comportamento |
+| --- | --- |
+| Léxico: maior casamento, comentários, floats, chars e operadores | `tests/unit/lexer/test_scanner.py`, `test_operators.py`, `test_cases_dificeis.py`, `test_properties.py` |
+| Sintático: `else`, precedência, arrays e `;` | `tests/unit/parser/test_expression.py`, `test_program.py`, `tests/errors/test_diagnostics.py` |
+| Semântico: declarações, atribuições, condições e arrays | `tests/unit/semantic/test_expression_types.py`, `test_statement_types.py`, `tests/errors/test_diagnostics.py` |
+| Execução: `undef`, divisão, arrays e curto-circuito | `tests/unit/interpreter/test_expression_eval.py`, `test_statement_eval.py`, `test_arrays.py` |
+| Conformidade v1 | `tests/conformance/programs/*.clite`, `tests/conformance/test_v1_programs.py` |
+| Construtores OO futuros | `specs/039-apos-revisao-professor/contracts/grammar.md`, tickets OO #27–#32 |

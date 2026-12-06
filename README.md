@@ -37,11 +37,12 @@ programa.clite → [lexer] → tokens → [parser] → AST → [checker] → [in
 **v2 — orientação a objetos** (`docs/02-extensao-oo.md`)
 
 - classes com campos e métodos, herança simples (`extends`);
+- construtores explícitos com o nome da classe e parâmetros;
 - `new`, `this`, acesso a campo, chamada de método;
 - sobreescrita e polimorfismo por despacho dinâmico.
 
-**Fora de escopo:** classe abstrata, interface, reflexão, construtores,
-sobrecarga, `null`, exceções, funções de topo, geração de código de máquina.
+**Fora de escopo:** classe abstrata, interface, reflexão, overload, `super(...)`
+explícito, `null`, exceções, funções de topo, geração de código de máquina.
 As justificativas estão em [`docs/05-decisoes.md`](docs/05-decisoes.md).
 
 ## Começando

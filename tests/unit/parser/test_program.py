@@ -21,6 +21,9 @@ from clite.ast.nodes import (
 )
 from clite.parser.parser import Parser, ParserError
 
+MISSING_SEMICOLON_LINE = 4
+MISSING_SEMICOLON_COLUMN = 1
+
 # ================================================= #
 # Programa minimo
 # ================================================= #
@@ -193,6 +196,20 @@ def test_falta_ponto_e_virgula(source: str) -> None:
         Parser(source).parse_program()
 
     assert error.value.code == "E2001"
+
+
+def test_falta_ponto_e_virgula_informa_posicao_e_token_encontrado() -> None:
+    source = "int main() {\n    int x;\n    x = 1\n}"
+
+    with pytest.raises(ParserError) as error:
+        Parser(source).parse_program()
+
+    assert (error.value.code, error.value.line, error.value.column) == (
+        "E2001",
+        MISSING_SEMICOLON_LINE,
+        MISSING_SEMICOLON_COLUMN,
+    )
+    assert "esperado SEMICOLON, encontrado RBRACE" in str(error.value)
 
 
 # ================================================= #
