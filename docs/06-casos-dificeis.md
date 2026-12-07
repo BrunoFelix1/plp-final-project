@@ -145,3 +145,5 @@ a matriz original sem substituir a revisão dos exemplos reais.
 | Arrays em métodos/construtores e campos herdados | Resolver local/campo; manter E4001/E4003 e proibir arrays de objetos (E2001) | `tests/unit/interpreter/test_oo_arrays.py` |
 | Tipos de argumentos, retornos, void e classes | Conversões atribuíveis na execução; E3105/E3110/E3117/E3118 para contratos inválidos | `tests/unit/semantic/test_oo_call_types.py` |
 | Impressão de objetos e ciclos | Ordem base→derivada; undef; arrays; ciclo C{...}; aliases repetidos sem ciclo | `tests/unit/interpreter/test_object_printing.py` |
+| Chamadas com this e receptores compostos | Comandos aceitam `this.m()`, `obj.campo.m()` e `(obj).m()` | `tests/unit/parser/test_oo_command_contracts.py` |
+| Contratos léxicos de unários/construtores | Unários consecutivos sem parênteses: E2001; construtor com retorno: E3114; chamada sem new: E3115 | `tests/unit/parser/test_oo_command_contracts.py` |

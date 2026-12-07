@@ -20,6 +20,7 @@ EXAMPLES = {
     "examples/oo/polimorfismo.clite": "1\n2\n0\n",
     "tests/conformance/recursao.clite": "120\n",
     "tests/conformance/escopos_arrays_oo.clite": "5.0\nCalculadora{ valores=[1, undef] }\n",
+    "tests/conformance/chamadas_oo.clite": "8\n",
 }
 
 
@@ -68,7 +69,7 @@ def main() -> None:
             assert (
                 execute([*command, "run", str(ROOT / relative)], outside, environment) == expected
             )
-    print("Wheel instalado sem dependências; CLI e sete programas conferidos fora do checkout.")
+    print("Wheel instalado sem dependências; CLI e oito programas conferidos fora do checkout.")
 
 
 if __name__ == "__main__":

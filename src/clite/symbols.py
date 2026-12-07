@@ -23,6 +23,7 @@ ERROR_CODE_METHOD_DUPLICATE = "E3104"
 ERROR_CODE_OVERRIDE = "E3105"
 ERROR_CODE_CONSTRUCTOR_DUPLICATE = "E3112"
 ERROR_CODE_CONSTRUCTOR_NAME = "E3111"
+ERROR_CODE_CONSTRUCTOR_RETURN = "E3114"
 
 
 @dataclass(frozen=True)
@@ -106,6 +107,13 @@ class ClassTable:
                         )
                     fields[member.name] = member
                 elif isinstance(member, nodes.MethodDecl):
+                    if member.name == declaration.name:
+                        raise SemanticError(
+                            member.line,
+                            member.column,
+                            "construtor não pode declarar tipo de retorno",
+                            ERROR_CODE_CONSTRUCTOR_RETURN,
+                        )
                     if member.name in fields:
                         raise SemanticError(
                             member.line,

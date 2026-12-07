@@ -227,6 +227,11 @@ class TypeChecker:
             return self._fail(
                 call, ERROR_CODE_METHOD_CALL, f"tipo '{receiver_type}' não possui métodos"
             )
+        owners = (self._classes.lookup(receiver_type), *self._classes.ancestors(receiver_type))
+        if any(call.name == owner.name for owner in owners):
+            return self._fail(
+                call, ERROR_CODE_CONSTRUCTOR_CALL, "construtor só pode ser chamado por new"
+            )
         method = self._classes.method(receiver_type, call.name)
         if method is None:
             return self._fail(
