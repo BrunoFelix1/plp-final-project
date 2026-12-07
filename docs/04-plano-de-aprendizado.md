@@ -138,6 +138,15 @@ erro de tipo, erro de execução e polimorfismo.
 - [ ] Ticket movido no board: Backlog → To Do → In Progress → In Review →
       Ready for QA → In QA → Released.
 
+### Evidência final do ticket #36
+
+- [x] `make check`, `make magic`, conformance, exemplos e `git diff --check`
+      executados; resultados em
+      [`checklists/036-qa-final-evidencias.md`](../checklists/036-qa-final-evidencias.md).
+- [x] Tutorial, demo e auditoria `docs/01` × parser reproduzidos.
+- [ ] Board, saída visual da apresentação e aprovação da gramática: revisão
+      humana após o PR.
+
 ## 6. Checkpoints de risco
 
 | Data | Checkpoint | Ação se atrasar |

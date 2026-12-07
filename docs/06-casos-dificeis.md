@@ -103,9 +103,10 @@ para a extensão descrita em `docs/02`.
 
 ## 5. Como testar
 
-- Erros: `pytest tests/errors -q` com um caso por pasta/arquivo e a tupla
-  `(codigo, linha, coluna)` esperada.
-- Programas válidos: `pytest -m conformance -q`.
+- Erros: `uv run pytest tests/unit -q` (os diagnósticos ficam nos testes de
+  lexer, parser, semântica e interpretação; a posição esperada é sempre
+  conferida como `(codigo, linha, coluna)`).
+- Programas válidos: `uv run pytest -m conformance -q`.
 - O harness de conformidade impõe **timeout de 5 s** por programa, para que
   `while (true)` falhe o teste em vez de travar o CI.
 - Todo caso desta tabela precisa de teste com o mesmo nome do caso, para que a
@@ -123,7 +124,7 @@ checagem humana.
 | L-02 | Classes, `new`, campos, `this` e chamadas ainda não são v1 | Futura | #27–#29 implementam em incrementos |
 | L-03 | Tipos OO, override e despacho dinâmico ainda não têm execução v1 | Futura | #30–#31; demos em #32 |
 | L-04 | Tutorial e exemplos OO dependem da implementação | Futura | #34, após #26–#32 |
-| L-05 | Relação caso ↔ teste deve ser conferida no gate | Em verificação | #24; revisar nomes e resultados antes do release |
+| L-05 | Relação caso ↔ teste deve ser conferida no gate | Verificada no QA #36 | `checklists/036-qa-final-evidencias.md`; revisão humana da matriz antes do release |
 
 Não foi encontrada lacuna sem estado ou sem próximo responsável. D-01–D-23
 continuam aceitas conforme a matriz de revisão em [`docs/05-decisoes.md`](05-decisoes.md);

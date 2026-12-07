@@ -75,7 +75,6 @@ Parâmetros      → [ Parâmetro { , Parâmetro } ]
 Parâmetro       → Tipo Identificador
 Declarações     → { Declaração }
 Declaração      → Tipo Identificador [ [ Inteiro ] ] { , Identificador [ [ Inteiro ] ] } ;
-Tipo            → int | bool | float | char
 Comandos        → { Comando }
 Comando         → ; | Bloco | Atribuição | ComandoSe | ComandoEnquanto
                  | Chamada ; | return [ Expressão ] ; | print ( Expressão ) ;
@@ -339,10 +338,13 @@ as variáveis do programa pertencem ao mesmo mapa de tipos (Apêndice A.3). Essa
 
 ## 9. O que o núcleo **não** tem
 
-Funções do programador, `return`, entrada/saída, `for`, `do/while`, `break`,
+No núcleo v1 não há funções de topo, entrada/saída, `for`, `do/while`, `break`,
 strings, ponteiros, `null`, escopo de bloco, conversões implícitas, `switch`,
-`const`, tipos definidos pelo usuário. Tudo isso só entra se houver ticket e
-atualização deste documento.
+`const` ou tipos definidos pelo usuário. A extensão OO implementada acrescenta
+`class`, métodos (inclusive `return`), campos, `this`, `new` e despacho de
+métodos; essas construções aparecem na gramática da seção 3 e nos exemplos de
+`docs/02`. Novas construções além desse conjunto exigem ticket e atualização
+deste documento.
 
 ## 10. Lacunas da definição do livro e como as resolvemos
 
