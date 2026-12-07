@@ -4,7 +4,6 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
   workflow_dispatch:
 
 concurrency:
@@ -16,11 +15,21 @@ permissions:
 
 jobs:
   quality:
-    name: Qualidade e testes
-    runs-on: ubuntu-latest
+    name: Qualidade (${{ matrix.os }}, Python ${{ matrix.python }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ['3.12', '3.13']
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Instalar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
 
       - name: Instalar uv
         uses: astral-sh/setup-uv@v5
@@ -28,13 +37,26 @@ jobs:
           enable-cache: true
 
       - name: Sincronizar dependências
-        run: uv sync --frozen
+        run: uv sync --frozen --python ${{ matrix.python }}
 
       - name: Números mágicos
         run: uv run python -m tools.magic_numbers src tests tools scripts
 
       - name: Gate de qualidade
-        run: make check
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+          uv run mypy src
+          uv run pytest
+
+      - name: Construir pacote
+        run: uv build
+
+      - name: Validar pacote instalado
+        run: uv run python tools/smoke_release.py
 
       - name: Cobertura mínima
-        run: uv run pytest --cov --cov-report=term-missing
+        run: uv run pytest --cov --cov-report=term-missing --cov-report=json:coverage.json
+
+      - name: Cobertura dos caminhos críticos
+        run: uv run python -m tools.check_critical_coverage coverage.json

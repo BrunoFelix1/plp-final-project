@@ -1,14 +1,19 @@
 # QA final — ticket #36
 
-Evidências reproduzíveis da entrega baseada em `origin/chore/035-release-v1-0-0-e-demo`.
+Evidências da consolidação 040–047, reproduzidas em 07/12/2026. A publicação
+continua condicionada ao commit final validado na main e à revisão exigida pelo GitHub.
 
 ## Gates
 
 | Comando | Resultado |
 |---|---|
-| `make check` | **PASS** — ruff, mypy e 508 testes |
+| `make check` (equivalentes Windows) | **PASS** — ruff, formatação, mypy e 600 testes |
 | `make magic` | **PASS** — nenhum número mágico |
-| `uv run pytest -m conformance -q` | **PASS** — 13 casos |
+| `uv run pytest -m conformance -q` | **PASS** — 21 casos, todos com timeout por subprocesso |
+| `uv run pytest --cov --cov-report=json:coverage.json` | **PASS** — 93,75% geral; mínimo exigido 85% |
+| `uv run python -m tools.check_critical_coverage coverage.json` | **PASS** — linhas e ramos dos caminhos críticos integralmente cobertos |
+| `uv build` e `uv run python tools/smoke_release.py` | **PASS** — wheel sem dependências; sete programas fora do checkout |
+| Matriz CI Linux/Windows, Python 3.12/3.13 | Configurada; consultar os checks do PR 047 e do commit final |
 | `git diff --check` | **PASS** |
 
 ## Exemplos
@@ -19,6 +24,8 @@ Evidências reproduzíveis da entrega baseada em `origin/chore/035-release-v1-0-
 | `examples/oo/heranca_campos.clite` | `clite check` + `clite run` | PASS; `15`, `15` |
 | `examples/oo/override.clite` | `clite check` + `clite run` | PASS; `1`, `1`, `4` |
 | `examples/oo/polimorfismo.clite` | `clite check` + `clite run` | PASS; `1`, `2`, `0` |
+| `examples/oo/construtores.clite` | `clite check` + `clite run` | PASS; `4` |
+| `tests/conformance/recursao.clite` | `clite run` do pacote instalado | PASS; `120` |
 | `examples/lexico/{basico,literais,operadores}.clite` | `clite tokens` | PASS |
 | `examples/lexico/erro_*.clite` | `clite tokens` | PASS como erros; E1001/E1002 |
 
@@ -40,8 +47,13 @@ check, tokens e os três programas OO passaram.
 
 Os casos de `docs/06` estão cobertos por `tests/unit/lexer/`,
 `tests/unit/parser/`, `tests/unit/semantic/`, `tests/unit/interpreter/` e pelos
-13 pares em `tests/conformance/`; códigos e posições são afirmados nos testes.
-Casos intencionalmente futuros (L-01–L-04) continuam fora da v1.
+21 casos em `tests/conformance/`; códigos e posições são afirmados nas regressões
+em `tests/errors/` e nos testes OO. L-01–L-04 foram implementadas na consolidação.
+
+O gate crítico verifica reconhecimento léxico, precedência, regras primitivas de
+tipo, curto-circuito, índices, coerções, despacho e representação de objetos.
+Sua lista executável está em `tools/check_critical_coverage.py`; funções ausentes,
+linhas ou ramos descobertos fazem o gate falhar.
 
 ## Auditoria `docs/01` × parser
 

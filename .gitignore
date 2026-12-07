@@ -93,12 +93,14 @@ deps/
 .coverage.*
 htmlcov/
 coverage.xml
+/coverage.json
 .benchmarks/
 *.dot
 .hypothesis/
 
 # Saídas esperadas dos testes de conformidade fazem parte do repositório
 !tests/conformance/*.out
+!tests/conformance/**/*.out
 
 # --- Spec-Kit / agentes: configuração local, não compartilhada ---
 .specify/*.local
