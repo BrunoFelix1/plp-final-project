@@ -33,6 +33,7 @@ OPERATORS: dict[str, Tag] = {
     "}": Tag.RBRACE,
     "(": Tag.LPAREN,
     ")": Tag.RPAREN,
+    ".": Tag.DOT,
 }
 
 # Maior lexema da tabela: define quantos caracteres o scanner precisa olhar.

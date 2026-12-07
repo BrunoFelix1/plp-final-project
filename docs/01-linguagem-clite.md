@@ -7,9 +7,14 @@
 > código divergir daqui, o código está errado — ou este documento precisa de um
 > ticket `docs:` que justifique a mudança.
 >
-> **Status da gramática:** v1 implementada; v2 (OO) em implementação. Este
-> documento descreve a gramática **implementada na `main`**; `docs/02` descreve
-> o desenho-alvo. Cada ticket OO atualiza este arquivo no mesmo PR (§12).
+> **Status da gramática:** congelada para a release **v1.0.0**. Ela descreve a
+> gramática implementada na branch de release, incluindo classes, herança,
+> polimorfismo e sobreescrita. `docs/02` preserva o histórico e as decisões do
+> desenho da extensão OO; qualquer mudança futura exige novo ticket e atualização
+> desta fonte de verdade.
+>
+> Para uma leitura guiada, consulte o [manual da linguagem](manual.md) e o
+> [tutorial](tutorial.md). Eles não substituem esta gramática normativa.
 
 ## 1. O que é CLite
 
@@ -58,14 +63,24 @@ array, os externos são a metanotação de “opcional”. Não existem colchete
 duplos na linguagem.
 
 ```ebnf
-Programa        → int main ( ) { Declarações Comandos }
+Programa        → { DeclaraçãoClasse } int main ( ) { Declarações Comandos }
+DeclaraçãoClasse → class Identificador [ extends Identificador ] { { Membro } }
+Membro          → DeclaraçãoCampo | DeclaraçãoMétodo | DeclaraçãoConstrutor
+DeclaraçãoCampo → Tipo Identificador [ [ Inteiro ] ] { , Identificador [ [ Inteiro ] ] } ;
+DeclaraçãoMétodo → TipoRetorno Identificador ( Parâmetros ) { Declarações Comandos }
+DeclaraçãoConstrutor → Identificador ( Parâmetros ) { Declarações Comandos }
+TipoRetorno     → Tipo | void
+Tipo            → int | bool | float | char | Identificador
+Parâmetros      → [ Parâmetro { , Parâmetro } ]
+Parâmetro       → Tipo Identificador
 Declarações     → { Declaração }
 Declaração      → Tipo Identificador [ [ Inteiro ] ] { , Identificador [ [ Inteiro ] ] } ;
-Tipo            → int | bool | float | char
 Comandos        → { Comando }
 Comando         → ; | Bloco | Atribuição | ComandoSe | ComandoEnquanto
+                 | Chamada ; | return [ Expressão ] ; | print ( Expressão ) ;
 Bloco           → { Comandos }
 Atribuição      → Identificador [ [ Expressão ] ] = Expressão ;
+                 | this . Identificador = Expressão ;
 ComandoSe       → if ( Expressão ) Comando [ else Comando ]
 ComandoEnquanto → while ( Expressão ) Comando
 
@@ -81,8 +96,10 @@ Termo           → Fator { OpMult Fator }
 OpMult          → * | / | %
 Fator           → [ OpUn ] Primário
 OpUn            → - | !
-Primário        → Identificador [ [ Expressão ] ] | Literal | ( Expressão )
-                | Tipo ( Expressão )
+Primário        → Identificador [ [ Expressão ] ] | this | new Identificador ( Argumentos )
+                 | Literal | ( Expressão ) | Tipo ( Expressão )
+Pósfixo         → Primário { . Identificador [ ( Argumentos ) ] }
+Argumentos      → [ Expressão { , Expressão } ]
 
 Identificador   → Letra { Letra | Dígito }
 Letra           → a | … | z | A | … | Z
@@ -124,6 +141,20 @@ int main() {
 }
 ```
 
+Na extensão CLite-OO, classes vêm antes de `main`. Este exemplo executável
+mostra override, upcast e campo herdado: a chamada por `animal` ainda usa a
+implementação de `Cachorro` porque o despacho observa a classe dinâmica.
+
+```c
+class Animal { int pernas; Animal() { this.pernas = 4; } void fala() { print(0); } }
+class Cachorro extends Animal { Cachorro(int pernasInicial) { this.pernas = pernasInicial; } void fala() { print(1); } }
+int main() {
+    Animal animal; Cachorro cachorro;
+    cachorro = new Cachorro(4);
+    animal = cachorro; animal.fala(); print(animal.pernas);
+}
+```
+
 ## 4. Sintaxe léxica
 
 ### 4.1 Alfabeto
@@ -140,7 +171,7 @@ com `//` e vão até o fim da linha (convenção de C++).
 | Identificadores | letra seguida de letras/dígitos: `x`, `contador`, `a1` |
 | Literais | inteiro (`42`), float (`3.14`), booleano (`true`), caractere (`'a'`) |
 | Operadores |  `&&` `=` `==` `!=` `<` `<=` `>` `>=` `+` `-` `*` `/` `%` `!` `[` `]` `\|\|` |
-| Pontuação | `;` `,` `{` `}` `(` `)` |
+| Pontuação | `;` `,` `{` `}` `(` `)` `.` |
 
 Na tabela, **token** é a categoria reconhecida pelo lexer e **lexema** é o texto
 concreto que pertence a essa categoria. `main` é **reservada em CLite** (difere
@@ -194,14 +225,43 @@ de projeto herdada de Ada que evita o bug silencioso de C.
 
 ```text
 Programa      = Programa(declarações, comandos)
+               | Programa(classes, declarações, comandos)
 Declaração    = VarDecl(nome, tipo) | ArrayDecl(nome, tipo, tamanho)
 Comando       = Skip | Bloco(Comandos) | Atribuição(alvo, fonte)
               | Condicional(teste, então, senão?) | Laço(teste, corpo)
 Expressão     = VarRef(nome) | ArrayRef(nome, índice) | Valor
               | Binário(op, esq, dir) | Unário(op, termo)
               | Conversão(tipo, termo)
+Classe        = ClassDecl(nome, extends?, membros)
+Membro        = FieldDecl(nome, tipo, tamanho?) | MethodDecl(nome, retorno, parâmetros, declarações, comandos)
+              | ConstructorDecl(nome, parâmetros, declarações, comandos)
+Expressão     = ... | ThisRef | NewObject(classe, argumentos) | MemberAccess(receptor, nome)
+               | MethodCall(nome, argumentos, receptor?)
+Comando       = ... | Return(expressão?) | Call(chamada)
 Valor         = IntValor | FloatValor | BoolValor | CharValor
 ```
+
+A extensão OO implementada nesta etapa acrescenta os nós imutáveis abaixo:
+
+```text
+Parâmetro     = Parameter(nome, tipo)
+Campo         = FieldDecl(nome, tipo, tamanho?)
+Método        = MethodDecl(nome, retorno, parâmetros, declarações, comandos)
+Construtor    = ConstructorDecl(nome, parâmetros, declarações, comandos)
+Classe        = ClassDecl(nome, ancestral?, membros)
+Expressão OO  = ThisRef | NewObject(classe, argumentos) | MemberAccess(receptor, nome)
+              | MethodCall(nome, argumentos, receptor?)
+Comando OO    = Return(expressão?) | Call(chamada)
+Programa      = Programa(declarações, comandos, classes)
+```
+
+`ClassDecl.members` contém `FieldDecl`, `MethodDecl` e `ConstructorDecl`; `Program.classes`
+contém as classes antes do `main`. Os nós carregam posição (`line`, `column`) e
+são `dataclass(frozen=True)`; as coleções são tuplas. A tabela de símbolos
+derivada (`ClassInfo`/`MethodInfo`/`ConstructorInfo`) registra ancestralidade,
+campos e assinaturas, sem executar ou checar expressões OO nesta etapa; a
+execução dos campos, `this` e chamadas descrita na §8 já está implementada,
+enquanto despacho dinâmico e checagem OO completa permanecem fora deste ticket.
 
 Nesta notação, `declarações` e `comandos` são campos do nó `Programa`, não
 produções da gramática concreta. `Conversão` representa `Tipo ( Expressão )` e
@@ -233,6 +293,21 @@ as variáveis do programa pertencem ao mesmo mapa de tipos (Apêndice A.3). Essa
 6. Conversões explícitas: `int(x)` aceita `float`/`char`; `float(x)` aceita
    `int`; `char(x)` aceita `int` em `[0, 127]` (ASCII, D-23). `bool(x)` não faz
    parte da semântica do livro e é rejeitada com mensagem clara (ver D-07).
+7. Em CLite-OO, `new C(args)` tem tipo `C` e exige construtor existente com
+   aridade e tipos compatíveis (E3113). Construtor tem o nome da classe, não
+   possui retorno, não sofre overload/override e a superclasse usa `super()`
+   implícito sem argumentos (E3111, E3112, E3114–E3116).
+8. `S` é atribuível a `T` quando `S == T` ou `S` é subclasse de `T`
+   (E3108); `this` só existe em método ou construtor (E3109).
+9. Acesso `e.f` exige campo visível no tipo estático (E3106). Chamada exige
+   método visível, aridade correta e argumentos atribuíveis aos parâmetros
+   (E3107); chamada sem receptor só existe dentro de método.
+10. Override exige parâmetros idênticos e retorno igual ou covariante (E3105).
+    Campos e métodos locais têm nomes únicos; locais/parâmetros não ocultam
+    campos visíveis.
+11. Em método `void`, `return` não recebe expressão; em método não `void`, recebe
+     expressão atribuível ao retorno. `main` não retorna valor. Incompatibilidade
+     produz E3110; método não-`void` sem `return` produz E4103.
 
 ## 8. Semântica (resumo das regras A.1–A.12)
 
@@ -247,13 +322,29 @@ as variáveis do programa pertencem ao mesmo mapa de tipos (Apêndice A.3). Essa
 - Conversões: `char(n)` com `n` fora de `[0, 127]` é erro `E4004` na conversão.
 - `=` é atribuição, `==` é igualdade. Confundir os dois gera erro sintático,
   não comportamento silencioso.
+- `new C(args)` cria uma instância com campos próprios e herdados inicializados
+  como `undef`; executa construtores de superclasse por `super()` implícito e
+  depois o construtor de `C`; ler um campo indefinido produz `E4102`.
+- Objetos têm identidade: atribuir uma referência copia o alias, e uma escrita
+  em campo é observável por todos os aliases.
+- Métodos executam em um frame com parâmetros, locais e `this`. `return` encerra
+  a chamada; método não-`void` que chega ao fim produz `E4103`. A chamada usa a
+  classe dinâmica da instância: o override mais específico vence e, se ausente,
+  a busca sobe pelos ancestrais. Um upcast não altera a instância; chamar método
+  em objeto `undef` produz `E4101`.
+- Os programas `examples/oo/override.clite`, `polimorfismo.clite` e
+  `heranca_campos.clite` demonstram essas regras; as saídas esperadas ficam em
+  `tests/conformance/`.
 
 ## 9. O que o núcleo **não** tem
 
-Funções do programador, `return`, entrada/saída, `for`, `do/while`, `break`,
+No núcleo v1 não há funções de topo, entrada/saída, `for`, `do/while`, `break`,
 strings, ponteiros, `null`, escopo de bloco, conversões implícitas, `switch`,
-`const`, tipos definidos pelo usuário. Tudo isso só entra se houver ticket e
-atualização deste documento.
+`const` ou tipos definidos pelo usuário. A extensão OO implementada acrescenta
+`class`, métodos (inclusive `return`), campos, `this`, `new` e despacho de
+métodos; essas construções aparecem na gramática da seção 3 e nos exemplos de
+`docs/02`. Novas construções além desse conjunto exigem ticket e atualização
+deste documento.
 
 ## 10. Lacunas da definição do livro e como as resolvemos
 

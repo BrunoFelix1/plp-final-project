@@ -12,4 +12,4 @@ Ferramentas*:
 Os documentos em ``docs/`` são a fonte da verdade da gramática e das decisões.
 """
 
-__version__ = "0.0.0"
+__version__ = "1.0.0"
