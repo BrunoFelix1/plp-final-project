@@ -406,3 +406,10 @@ que o parser passou a aceitar. Documento e código nunca entram separados.
 
 Quando a v2 estiver completa, `docs/01` passa a ser a referência única da
 linguagem e `docs/02` fica como histórico do desenho e das alternativas.
+
+### Escopos OO consolidados
+
+Par?metros e locais pertencem ao m?todo/construtor e n?o enxergam as vari?veis
+de `main`. Um nome simples resolve primeiro nesse ambiente e depois nos campos
+vis?veis da classe; `this.campo` acessa explicitamente o mesmo campo. Nomes
+duplicados ou locais/par?metros que ocultam campos produzem `E3002`.

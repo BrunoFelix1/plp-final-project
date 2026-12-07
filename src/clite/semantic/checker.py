@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from clite.ast import nodes
 from clite.errors import SemanticError
-from clite.symbols import ClassTable, SymbolTable
+from clite.symbols import ERROR_CODE_DUPLICATE, ERROR_CODE_UNDECLARED, ClassTable, SymbolTable
 
 CliteType = str
 
@@ -88,7 +88,7 @@ class TypeChecker:
         self._current_class: str | None = None
         self._current_method: nodes.MethodDecl | None = None
         self._current_constructor: nodes.ConstructorDecl | None = None
-        self._locals: dict[str, nodes.TypeName] = {}
+        self._locals: dict[str, nodes.Declaration] = {}
         self._annotations: dict[nodes.Expression, CliteType] = {}
         self._errors: list[SemanticError] = []
 
@@ -165,8 +165,6 @@ class TypeChecker:
                 return self._check_method_call(expression)
 
     def _check_var_ref(self, reference: nodes.VarRef) -> CliteType | None:
-        if reference.name in self._locals:
-            return self._locals[reference.name]
         declaration = self._resolve(reference)
         if declaration is None:
             return None
@@ -256,7 +254,7 @@ class TypeChecker:
         """Checa corpo de método no contexto de classe e assinatura."""
         old_class, old_method, old_locals = self._current_class, self._current_method, self._locals
         self._current_class, self._current_method = class_name, method
-        self._locals = {parameter.name: parameter.type for parameter in method.parameters}
+        self._register_parameters(method.parameters)
         self._register_local_declarations(method.declarations)
         for command in method.commands:
             self._check_method_command(command)
@@ -274,7 +272,7 @@ class TypeChecker:
         self._current_class = class_name
         self._current_method = None
         self._current_constructor = constructor
-        self._locals = {parameter.name: parameter.type for parameter in constructor.parameters}
+        self._register_parameters(constructor.parameters)
         self._register_local_declarations(constructor.declarations)
         for command in constructor.commands:
             self._check_method_command(command)
@@ -284,12 +282,24 @@ class TypeChecker:
         self._locals = old_locals
 
     def _register_local_declarations(self, declarations: tuple[nodes.Declaration, ...]) -> None:
-        visible = {field.name for field in self._classes.all_fields(self._current_class)} if self._current_class else set()
         for declaration in declarations:
-            if declaration.name in visible:
-                self._errors.append(SemanticError(declaration.line, declaration.column,
-                    f"nome local '{declaration.name}' colide com campo", ERROR_CODE_METHOD_CALL))
-            self._locals[declaration.name] = declaration.type
+            field = self._classes.field(self._current_class, declaration.name) if self._current_class else None
+            if declaration.name in self._locals or field is not None:
+                self._errors.append(SemanticError(
+                    declaration.line, declaration.column,
+                    f"nome local '{declaration.name}' já declarado ou colide com campo",
+                    ERROR_CODE_DUPLICATE,
+                ))
+            else:
+                self._locals[declaration.name] = declaration
+
+    def _register_parameters(self, parameters: tuple[nodes.Parameter, ...]) -> None:
+        self._locals = {}
+        declarations = tuple(
+            nodes.VarDecl(parameter.name, parameter.type, parameter.line, parameter.column)
+            for parameter in parameters
+        )
+        self._register_local_declarations(declarations)
 
     def _contains_return(self, command: nodes.Command) -> bool:
         match command:
@@ -378,6 +388,18 @@ class TypeChecker:
     def _resolve(self, reference: nodes.VarRef | nodes.ArrayRef) -> nodes.Declaration | None:
         """Busca a declaração; o E3001 da tabela entra na lista (D-12)."""
         try:
+            if self._current_class is not None:
+                if reference.name in self._locals:
+                    return self._locals[reference.name]
+                field = self._classes.field(self._current_class, reference.name)
+                if field is not None:
+                    if field.size is not None:
+                        return nodes.ArrayDecl(field.name, field.type, field.size, field.line, field.column)
+                    return nodes.VarDecl(field.name, field.type, field.line, field.column)
+                raise SemanticError(
+                    reference.line, reference.column,
+                    f"variável '{reference.name}' não declarada", ERROR_CODE_UNDECLARED,
+                )
             return self._symbols.lookup(reference.name, reference.line, reference.column)
         except SemanticError as error:
             self._errors.append(error)
