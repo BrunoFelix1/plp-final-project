@@ -33,9 +33,11 @@ uv run clite tokens examples/lexico/basico.clite
 uv run clite run examples/oo/heranca_campos.clite
 uv run clite run examples/oo/override.clite
 uv run clite run examples/oo/polimorfismo.clite
+uv run clite run examples/oo/construtores.clite
 ```
 
-Os três últimos comandos demonstram herança, override e despacho dinâmico. Os
+Os quatro últimos comandos demonstram herança, override, despacho dinâmico e
+construtores. As saídas são `15/15`, `1/1/4`, `1/2/0` e `4`, respectivamente. Os
 arquivos `examples/lexico/erro_*.clite` são casos inválidos intencionais e
 devem ser conferidos com `clite tokens`, esperando diagnóstico não-zero.
 
@@ -58,8 +60,8 @@ Não crie a tag nesta branch antes da aprovação. Depois de o PR ser mesclado n
 branch de destino, reproduza:
 
 ```bash
-git switch feat/032-demos-e-testes-de-oo
-git pull --ff-only origin feat/032-demos-e-testes-de-oo
+git switch main
+git pull --ff-only origin main
 make check && make magic
 uv run clite --version
 git tag -a v1.0.0 -m "release: CLite v1.0.0"
@@ -67,5 +69,5 @@ git push origin v1.0.0
 gh release create v1.0.0 --title "CLite v1.0.0" --notes-file CHANGELOG.md
 ```
 
-A release deve apontar para o commit mesclado e citar `docs/01` como a
+A release deve apontar para o commit validado da `main` e citar `docs/01` como a
 gramática congelada.

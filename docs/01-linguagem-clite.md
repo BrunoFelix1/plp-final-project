@@ -78,9 +78,13 @@ Declaração      → Tipo Identificador [ [ Inteiro ] ] { , Identificador [ [ I
 Comandos        → { Comando }
 Comando         → ; | Bloco | Atribuição | ComandoSe | ComandoEnquanto
                  | Chamada ; | return [ Expressão ] ; | print ( Expressão ) ;
+Chamada         → ChamadaImplícita | Pósfixo . Identificador ( Argumentos )
+ChamadaImplícita → Identificador ( Argumentos )
 Bloco           → { Comandos }
-Atribuição      → Identificador [ [ Expressão ] ] = Expressão ;
-                 | this . Identificador = Expressão ;
+Atribuição      → Alvo = Expressão ;
+Alvo            → Identificador [ [ Expressão ] ]
+                 | Identificador . Identificador { . Identificador }
+                 | this . Identificador { . Identificador }
 ComandoSe       → if ( Expressão ) Comando [ else Comando ]
 ComandoEnquanto → while ( Expressão ) Comando
 
@@ -94,12 +98,13 @@ Adição          → Termo { OpAdição Termo }
 OpAdição        → + | -
 Termo           → Fator { OpMult Fator }
 OpMult          → * | / | %
-Fator           → [ OpUn ] Primário
+Fator           → [ OpUn ] Pósfixo
 OpUn            → - | !
 Primário        → Identificador [ [ Expressão ] ] | this | new Identificador ( Argumentos )
-                 | Literal | ( Expressão ) | Tipo ( Expressão )
+                 | ChamadaImplícita | Literal | ( Expressão ) | TipoPrimitivo ( Expressão )
 Pósfixo         → Primário { . Identificador [ ( Argumentos ) ] }
 Argumentos      → [ Expressão { , Expressão } ]
+TipoPrimitivo   → int | bool | float | char
 
 Identificador   → Letra { Letra | Dígito }
 Letra           → a | … | z | A | … | Z
@@ -260,8 +265,8 @@ contém as classes antes do `main`. Os nós carregam posição (`line`, `column`
 são `dataclass(frozen=True)`; as coleções são tuplas. A tabela de símbolos
 derivada (`ClassInfo`/`MethodInfo`/`ConstructorInfo`) registra ancestralidade,
 campos e assinaturas, sem executar ou checar expressões OO nesta etapa; a
-execução dos campos, `this` e chamadas descrita na §8 já está implementada,
-enquanto despacho dinâmico e checagem OO completa permanecem fora deste ticket.
+execução dos campos, `this`, chamadas, checagem OO e despacho dinâmico descritos
+nas §7–§8 estão implementados na versão consolidada.
 
 Nesta notação, `declarações` e `comandos` são campos do nó `Programa`, não
 produções da gramática concreta. `Conversão` representa `Tipo ( Expressão )` e
@@ -275,8 +280,8 @@ na saída. Com `--json`, cada nó usa `type` para o nome da classe e preserva o
 tipo declarado de uma declaração no campo `value_type`.
 
 Arrays são de tamanho fixo e o tamanho é um **literal inteiro** na declaração,
-não uma expressão (`int v[n];` é erro). Blocos **não** introduzem escopo: todas
-as variáveis do programa pertencem ao mesmo mapa de tipos (Apêndice A.3). Essa
+não uma expressão (`int v[n];` é erro). Blocos **não** introduzem escopo: cada
+`main`, método ou construtor possui seu próprio ambiente (Apêndice A.3). Essa
 é uma simplificação importante e uma pergunta clássica de prova.
 
 ## 7. Sistema de tipos (resumo das regras A.1–A.6)
@@ -307,7 +312,8 @@ as variáveis do programa pertencem ao mesmo mapa de tipos (Apêndice A.3). Essa
     campos visíveis.
 11. Em método `void`, `return` não recebe expressão; em método não `void`, recebe
      expressão atribuível ao retorno. `main` não retorna valor. Incompatibilidade
-     produz E3110; método não-`void` sem `return` produz E4103.
+      produz E3110; retorno não garantido em método não-`void` é E3110 na análise;
+      E4103 protege a execução quando a análise é omitida.
 
 ## 8. Semântica (resumo das regras A.1–A.12)
 
@@ -409,27 +415,27 @@ linguagem e `docs/02` fica como histórico do desenho e das alternativas.
 
 ### Escopos OO consolidados
 
-Par?metros e locais pertencem ao m?todo/construtor e n?o enxergam as vari?veis
+Parâmetros e locais pertencem ao método/construtor e não enxergam as variáveis
 de `main`. Um nome simples resolve primeiro nesse ambiente e depois nos campos
-vis?veis da classe; `this.campo` acessa explicitamente o mesmo campo. Nomes
-duplicados ou locais/par?metros que ocultam campos produzem `E3002`.
+visíveis da classe; `this.campo` acessa explicitamente o mesmo campo. Nomes
+duplicados ou locais/parâmetros que ocultam campos produzem `E3002`.
 
-Arrays locais de m?todos/construtores e campos primitivos s?o acessados pelo
-nome simples (`v[i]`) no respectivo ambiente. Campos-array n?o s?o valores
-escalares (`obj.v` ? E3009); `obj.v[i]` n?o pertence ? gram?tica. Declaradores
-de array com tipo de classe s?o rejeitados pelo parser com `E2001`.
+Arrays locais de métodos/construtores e campos primitivos são acessados pelo
+nome simples (`v[i]`) no respectivo ambiente. Campos-array não são valores
+escalares (`obj.v` é E3009); `obj.v[i]` não pertence à gramática. Declaradores
+de array com tipo de classe são rejeitados pelo parser com `E2001`.
 
 ### Contratos de chamadas consolidados
 
-`int ? float` e `char ? int` s?o aplicados em argumentos e retornos atribu?veis.
-Override exige igualdade dos retornos primitivos/void; covari?ncia somente
-entre classes. Tipo de classe inexistente ? `E3117`; chamada `void` usada como
-valor ? `E3118` (como comando, ? v?lida). Relacionais aceitam apenas primitivos.
-`return;` encerra main normalmente; `return valor;` em main ? `E3110`.
+`int → float` e `char → int` são aplicados em argumentos e retornos atribuíveis.
+Override exige igualdade dos retornos primitivos/void; covariância somente
+entre classes. Tipo de classe inexistente é `E3117`; chamada `void` usada como
+valor é `E3118` (como comando, é válida). Relacionais aceitam apenas primitivos.
+`return;` encerra main normalmente; `return valor;` em main é `E3110`.
 
-### Impress?o de objetos
+### Impressão de objetos
 
-`print(obj)` usa a classe din?mica e campos na ordem base?derivada:
+`print(obj)` usa a classe dinâmica e campos na ordem base→derivada:
 `C{ campo=valor, outro=undef }`. Classe vazia produz `C{}`; arrays de campos
-usam `[valor, undef]`. Uma refer?ncia que fecha um ciclo ? `C{...}`; aliases
-sem ciclo s?o expandidos normalmente. N?o h? endere?os de mem?ria na sa?da.
+usam `[valor, undef]`. Uma referência que fecha um ciclo é `C{...}`; aliases
+sem ciclo são expandidos normalmente. Não há endereços de memória na saída.

@@ -4,8 +4,8 @@
 > necessário, um ticket. Se você encontrou um caso novo, adicione antes de
 > corrigir.
 >
-> As seções 1–4 descrevem o núcleo v1. Casos de classes e objetos ficam
-> identificados separadamente como futuros e pertencem ao desenho de `docs/02`.
+> As seções 1–4 descrevem o núcleo e a extensão OO consolidada. A gramática
+> normativa está em `docs/01`; `docs/02` preserva o desenho e suas decisões.
 
 ## 1. Léxico
 
@@ -90,16 +90,15 @@
 | Curto-circuito | `false && (1 / 0 == 0)` | `false`, sem erro |
 | Curto-circuito `\|\|` | `true \|\| (1 / 0 == 0)` | `true`, sem erro |
 
-### 4.1 Casos OO (futuros)
+### 4.1 Casos OO implementados
 
-Estes casos não fazem parte da gramática v1; documentam comportamentos previstos
-para a extensão descrita em `docs/02`.
+Estes casos exercitam a extensão do núcleo CLite implementada na release.
 
 | Caso | Entrada | Comportamento esperado |
 | --- | --- | --- |
 | Aliasing de objeto | `a = c; a.pernas = 3;` | muda também `c.pernas` |
 | Campo `undef` | `print(c.pernas);` após `new` | `E4102` |
-| Método sem `return` | caminho que cai no fim | `E4103` |
+| Método sem `return` | caminho que cai no fim | `E3110` na análise; `E4103` ao omitir o checker |
 | Construtor implícito | classe sem construtor; `new C()` | válido; campos iniciam `undef` |
 | Construtor com parâmetros | `new Ponto(1, 2)` | inicializa e altera estado observável |
 | Nome inválido | construtor com nome diferente da classe | `E3111` |
@@ -123,27 +122,26 @@ para a extensão descrita em `docs/02`.
 ## 6. Lacunas rastreáveis após a revisão do ticket #25
 
 Estas linhas não mudam a semântica aceita. Elas registram a diferença entre a
-v1 implementada e o desenho OO futuro, ou uma cobertura que ainda precisa de
-checagem humana.
+núcleo original e a extensão OO, com evidências da consolidação.
 
 | ID | Lacuna | Estado | Próxima ação rastreável |
 | --- | --- | --- | --- |
-| L-01 | Gramática OO ainda não pertence à v1 | Futura | #26 atualiza o desenho e o delta documental |
-| L-02 | Classes, `new`, campos, `this` e chamadas ainda não são v1 | Futura | #27–#29 implementam em incrementos |
-| L-03 | Tipos OO, override e despacho dinâmico ainda não têm execução v1 | Futura | #30–#31; demos em #32 |
-| L-04 | Tutorial e exemplos OO dependem da implementação | Futura | #34, após #26–#32 |
+| L-01 | Integrar gramática OO ao núcleo | Implementada | #26 e consolidação 040/046; `docs/01` |
+| L-02 | Executar classes, `new`, campos, `this` e chamadas | Implementada | #27–#29; testes OO e regressões 042/043 |
+| L-03 | Tipos OO, override e despacho dinâmico | Implementada | #30–#32; regressões 041/044 |
+| L-04 | Tutorial e exemplos OO | Implementada | #34; revisão documental 046 |
 | L-05 | Relação caso ↔ teste deve ser conferida no gate | Verificada no QA #36 | `checklists/036-qa-final-evidencias.md`; revisão humana da matriz antes do release |
 
-Não foi encontrada lacuna sem estado ou sem próximo responsável. D-01–D-23
-continuam aceitas conforme a matriz de revisão em [`docs/05-decisoes.md`](05-decisoes.md);
-“Futura” nesta tabela descreve implementação, não rejeição da decisão.
+As decisões aceitas e a evolução dos contratos estão registradas em
+[`docs/05-decisoes.md`](05-decisoes.md). Os testes de regressão abaixo complementam
+a matriz original sem substituir a revisão dos exemplos reais.
 
-## Regress?es da consolida??o
+## Regressões da consolidação
 
 | Caso | Esperado | Teste |
 | --- | --- | --- |
-| Ciclo com m?todo ou ancestral ausente | `E3102`, sem travar; preservar duplicidade independente em main | `tests/errors/test_hierarchy.py` |
-| Escopos de m?todos/construtores | Sem acesso a main; duplicidades E3002; campos impl?citos e this equivalentes | `tests/unit/semantic/test_oo_scopes.py` |
-| Arrays em m?todos/construtores e campos herdados | Resolver local/campo; manter E4001/E4003 e proibir arrays de objetos (E2001) | `tests/unit/interpreter/test_oo_arrays.py` |
-| Tipos de argumentos, retornos, void e classes | Convers?es atribu?veis na execu??o; E3105/E3110/E3117/E3118 para contratos inv?lidos | `tests/unit/semantic/test_oo_call_types.py` |
-| Impress?o de objetos e ciclos | Ordem base?derivada; undef; arrays; ciclo C{...}; aliases repetidos sem ciclo | `tests/unit/interpreter/test_object_printing.py` |
+| Ciclo com método ou ancestral ausente | `E3102`, sem travar; preservar duplicidade independente em main | `tests/errors/test_hierarchy.py` |
+| Escopos de métodos/construtores | Sem acesso a main; duplicidades E3002; campos implícitos e this equivalentes | `tests/unit/semantic/test_oo_scopes.py` |
+| Arrays em métodos/construtores e campos herdados | Resolver local/campo; manter E4001/E4003 e proibir arrays de objetos (E2001) | `tests/unit/interpreter/test_oo_arrays.py` |
+| Tipos de argumentos, retornos, void e classes | Conversões atribuíveis na execução; E3105/E3110/E3117/E3118 para contratos inválidos | `tests/unit/semantic/test_oo_call_types.py` |
+| Impressão de objetos e ciclos | Ordem base→derivada; undef; arrays; ciclo C{...}; aliases repetidos sem ciclo | `tests/unit/interpreter/test_object_printing.py` |

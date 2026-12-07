@@ -1,7 +1,7 @@
 # Manual da linguagem CLite v1.0.0
 
-Este manual é um guia de consulta da **CLite v1**, a linguagem didática do
-capítulo 2 de Tucker e Noonan. A gramática normativa e completa está em
+Este manual é um guia de consulta da **CLite com OO básica**, construída sobre a
+linguagem didática de Tucker e Noonan. A gramática normativa e completa está em
 [`01-linguagem-clite.md`](01-linguagem-clite.md); este texto explica como ler,
 escrever e executar programas. A arquitetura das fases está em
 [`03-arquitetura-frontend.md`](03-arquitetura-frontend.md).
@@ -46,8 +46,8 @@ e caracteres não possuem escapes no núcleo. O lexer usa maior casamento:
 
 ### Declarações e comandos
 
-Toda variável é declarada dentro do `main`; uma declaração termina em `;` e
-aceita uma lista:
+Variáveis locais são declaradas no início de `main`, de métodos ou de
+construtores. Uma declaração termina em `;` e aceita uma lista:
 
 ```c
 int contador, limite;
@@ -72,7 +72,7 @@ if (notas[1] == 10) print('S'); else print('N');
 Os comandos disponíveis são `;` (não fazer nada), bloco, atribuição, `if`
 com `else` opcional e `while`. A instrução `print(expressão);` é o apoio de
 saída adotado no projeto. Não há `for`, `do/while`, `break`, strings ou
-funções definidas pelo programador.
+funções de topo definidas pelo programador; as operações OO são métodos.
 
 ### Expressões
 
@@ -106,8 +106,9 @@ O verificador rejeita um programa antes da execução quando um nome não existe
 | comparação | operandos do mesmo tipo |
 | condição | somente `bool` |
 
-O alargamento `int` para `float` ocorre somente na atribuição. Em uma
-expressão, escreva a conversão explicitamente: `float(1) + 2.0`. Conversões
+O alargamento `int` para `float` ocorre na atribuição e nas passagens de
+argumentos/retornos compatíveis. Em uma expressão, escreva a conversão
+explicitamente: `float(1) + 2.0`. Conversões
 válidas são `int(float ou char)`, `float(int)` e `char(int)` com valor de
 `0` a `127`. `bool(x)` não é uma conversão da CLite.
 
@@ -189,11 +190,26 @@ O exemplo abaixo pode ser executado com a CLI atual:
 ```c
 class Animal { void fala() { print(0); } }
 class Cachorro extends Animal { void fala() { print(1); } }
-// Animal a; a = new Cachorro(); a.fala(); produz 1.
+int main() {
+    Animal animal;
+    animal = new Cachorro();
+    animal.fala();
+}
 ```
 
-Não invente construtores, `null`, sobrecarga, interfaces ou arrays de objetos:
-eles continuam fora do escopo de `docs/01`.
+O programa imprime `1`: o tipo estático autoriza a chamada e a classe concreta
+escolhe o método. Construtores usam o nome da classe, não têm retorno e recebem
+argumentos de `new C(args)`. Sem declaração há um construtor vazio implícito;
+os ancestrais são inicializados primeiro por chamada implícita sem argumentos.
+
+Métodos/construtores possuem parâmetros e locais próprios, sem acesso às
+variáveis de `main`. Campos podem ser acessados pelo nome ou por `this.campo`.
+Arrays primitivos locais e campos-array usam `v[i]` dentro desse ambiente.
+`print(obj)` mostra a classe dinâmica e seus campos; ciclos terminam em
+`Classe{...}`. Chamadas `void` são comandos e não podem ser usadas como valores.
+
+Continuam fora do escopo: `null`, sobrecarga, interfaces, arrays de objetos,
+construtores sobrecarregados e `super(...)` explícito.
 
 ## 7. Próximas leituras
 

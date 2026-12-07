@@ -405,6 +405,32 @@ construção.
 
 ---
 
+## D-25 — Contratos da consolidação OO
+
+**Contexto.** A execução dos exemplos não cobria falhas de escopo e tipos
+reveladas pela auditoria. A consolidação preserva a OO básica sem ampliar
+o conjunto de construções da linguagem.
+
+**Escolha.** Métodos/construtores possuem ambientes próprios, sem acesso a
+variáveis de main; nomes simples também resolvem campos. As coerções
+atribuíveis `int → float` e `char → int` valem nas chamadas e nos retornos;
+override primitivo exige igualdade e covariância vale somente entre classes.
+`E3117` identifica tipo de classe inexistente; `E3118`, uso de resultado void.
+`return;` encerra main e operadores relacionais permanecem primitivos.
+
+Objetos imprimem sua classe dinâmica e campos em ordem base→derivada. O
+marcador `Classe{...}` interrompe ciclos apenas no caminho atual, preservando
+a observação de aliases não circulares. Campos indefinidos imprimem `undef`.
+
+**Alternativas descartadas.** Tornar variáveis de main globais, restringir
+argumentos para contornar a falta de coerções ou esconder ciclos com endereços
+de memória mudaria os contratos didáticos.
+
+**Consequência.** Regressões 041–045, diagnósticos e documentação passam a ser
+verificados juntos; `docs/01` continua sendo a referência normativa.
+
+---
+
 ## Registro de aceitação
 
 Em **17/11/2026**, o mantenedor do projeto aceitou as decisões **D-01 a D-15**
