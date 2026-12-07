@@ -142,3 +142,33 @@ uv run clite run examples/oo/polimorfismo.clite
 
 Para o roteiro completo da release, incluindo herança e override, consulte
 [`demo.md`](demo.md).
+
+## 6. Escrever uma classe
+
+Crie `contador.clite`:
+
+```c
+class Contador {
+    int valor;
+    Contador(int inicial) { valor = inicial; }
+    int proximo() { valor = valor + 1; return valor; }
+}
+int main() {
+    Contador contador;
+    contador = new Contador(4);
+    print(contador.proximo());
+    print(contador);
+}
+```
+
+`uv run clite check contador.clite` valida sem executar. Com
+`uv run clite run contador.clite`, a saída é:
+
+```text
+5
+Contador{ valor=5 }
+```
+
+O construtor inicializa a instância; o método altera seu campo; a impressão
+mostra o estado do mesmo objeto. Parâmetros/locais não enxergam variáveis de
+`main`, e duas variáveis podem compartilhar a mesma instância por atribuição.

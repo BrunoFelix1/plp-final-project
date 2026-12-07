@@ -65,8 +65,10 @@ Alvo             → Id [ [ Expressão ] ] | Primário . Id { . Id }
 Expressão        → …v1… 
 Fator            → [ OpUn ] Pósfixo
 Pósfixo          → Primário { . Id [ ( Argumentos ) ] }
-Primário         → Id [ [ Expressão ] ] | this | new Id ( Argumentos ) | Literal
-                 | ( Expressão ) | Tipo ( Expressão )
+Primário         → Id [ [ Expressão ] ] | Id ( Argumentos ) | this
+                 | new Id ( Argumentos ) | Literal
+                 | ( Expressão ) | TipoPrimitivo ( Expressão )
+TipoPrimitivo    → int | bool | float | char
 ```
 
 Observações de parsing:
