@@ -524,6 +524,9 @@ class ProgramChecker:
             self._classes.collect(program.classes)
         except SemanticError as error:
             self._errors.append(error)
+            # Uma tabela parcial pode conter ciclos: não percorra seus membros.
+            self._register_declarations(program.declarations)
+            return self.errors
         self._validate_overrides()
         self._validate_super_constructors()
         self._register_declarations(program.declarations)

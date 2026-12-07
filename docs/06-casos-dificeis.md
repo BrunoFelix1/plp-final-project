@@ -137,3 +137,9 @@ checagem humana.
 Não foi encontrada lacuna sem estado ou sem próximo responsável. D-01–D-23
 continuam aceitas conforme a matriz de revisão em [`docs/05-decisoes.md`](05-decisoes.md);
 “Futura” nesta tabela descreve implementação, não rejeição da decisão.
+
+## Regress?es da consolida??o
+
+| Caso | Esperado | Teste |
+| --- | --- | --- |
+| Ciclo com m?todo ou ancestral ausente | `E3102`, sem travar; preservar duplicidade independente em main | `tests/errors/test_hierarchy.py` |
