@@ -36,6 +36,8 @@ ERROR_CODE_CONSTRUCTOR_ARGUMENTS = "E3113"
 ERROR_CODE_CONSTRUCTOR_RETURN = "E3114"
 ERROR_CODE_CONSTRUCTOR_CALL = "E3115"
 ERROR_CODE_SUPER_CONSTRUCTOR = "E3116"
+ERROR_CODE_UNKNOWN_TYPE = "E3117"
+ERROR_CODE_VOID_VALUE = "E3118"
 ERROR_CODE_MISSING_RETURN = "E4103"
 # ================================================= #
 # Ticket 017 - Print utilizado como expressao
@@ -102,9 +104,13 @@ class TypeChecker:
         """Cópia defensiva dos diagnósticos acumulados (contrato C4)."""
         return list(self._errors)
 
-    def check_expression(self, expression: nodes.Expression) -> CliteType | None:
+    def check_expression(
+        self, expression: nodes.Expression, *, allow_void: bool = False
+    ) -> CliteType | None:
         """Devolve o tipo estático; ``None`` quando a expressão (ou filho) falhou."""
         static_type = self._type_of(expression)
+        if static_type == "void" and not allow_void:
+            return self._fail(expression, ERROR_CODE_VOID_VALUE, "chamada void não produz valor")
         if static_type is not None:
             self._annotations[expression] = static_type
         return static_type
@@ -230,7 +236,9 @@ class TypeChecker:
         try:
             info = self._classes.lookup(expression.class_name, expression.line, expression.column)
         except SemanticError as error:
-            self._errors.append(error)
+            self._errors.append(SemanticError(
+                error.line, error.column, error.message, ERROR_CODE_UNKNOWN_TYPE,
+            ))
             return
         constructor = info.constructor
         expected = () if constructor is None else constructor.parameter_types
@@ -263,7 +271,7 @@ class TypeChecker:
         has_return = any(self._contains_return(command) for command in method.commands)
         if method.return_type != "void" and not has_return:
             self._errors.append(SemanticError(method.line, method.column,
-                f"método '{method.name}' termina sem return", ERROR_CODE_MISSING_RETURN))
+                f"método '{method.name}' termina sem return", ERROR_CODE_RETURN))
         self._current_class, self._current_method, self._locals = old_class, old_method, old_locals
 
     def check_constructor(self, class_name: str, constructor: nodes.ConstructorDecl) -> None:
@@ -338,7 +346,7 @@ class TypeChecker:
             case nodes.Print():
                 self.check_expression(command.expression)
             case nodes.Call():
-                self.check_expression(command.call)
+                self.check_expression(command.call, allow_void=True)
             case nodes.Return():
                 self._check_method_return(command)
 
@@ -359,7 +367,7 @@ class TypeChecker:
             return
         expected = self._current_method.return_type if self._current_method else "void"
         actual = None if statement.expression is None else self.check_expression(statement.expression)
-        valid = (expected == "void" and actual is None) or (expected != "void" and actual is not None)
+        valid = (expected == "void" and statement.expression is None) or (expected != "void" and actual is not None)
         if valid and actual is not None and not self._is_assignable(actual, expected):
             valid = False
         if not valid:
@@ -453,6 +461,8 @@ class TypeChecker:
     def _check_relational(
         self, binary: nodes.Binary, left: CliteType, right: CliteType
     ) -> CliteType | None:
+        if left in self._classes.classes or right in self._classes.classes:
+            return self._fail(binary, ERROR_CODE_OPERAND_TYPE, "operador relacional exige tipos primitivos")
         if left != right:
             return self._fail(
                 binary,
@@ -553,6 +563,7 @@ class ProgramChecker:
             return self.errors
         self._validate_overrides()
         self._validate_super_constructors()
+        self._validate_declared_types(program)
         self._register_declarations(program.declarations)
         for command in program.commands:
             self._check_command(command)
@@ -588,9 +599,13 @@ class ProgramChecker:
                 parent = self._classes.method(info.ancestor, name)
                 if parent is None:
                     continue
-                compatible = method.parameter_types == parent.parameter_types and self._expressions._is_assignable(
-                    method.return_type, parent.return_type
+                same_return = method.return_type == parent.return_type
+                covariant = (
+                    method.return_type in self._classes.classes
+                    and parent.return_type in self._classes.classes
+                    and self._classes.is_subtype(method.return_type, parent.return_type)
                 )
+                compatible = method.parameter_types == parent.parameter_types and (same_return or covariant)
                 if not compatible:
                     self._errors.append(SemanticError(method.declaration.line, method.declaration.column,
                         f"sobreescrita incompatível de '{name}'", ERROR_CODE_OVERRIDE))
@@ -601,6 +616,35 @@ class ProgramChecker:
                 self._symbols.declare(declaration)
             except SemanticError as error:
                 self._errors.append(error)
+
+    def _validate_declared_types(self, program: nodes.Program) -> None:
+        for declaration in program.declarations:
+            self._validate_type_name(declaration.type, declaration.line, declaration.column)
+        for info in self._classes.classes.values():
+            for field in info.fields.values():
+                self._validate_type_name(field.type, field.line, field.column)
+            callables = [method.declaration for method in info.methods.values()]
+            for method in callables:
+                if method.return_type != "void":
+                    self._validate_type_name(method.return_type, method.line, method.column)
+                self._validate_callable_types(method.parameters, method.declarations)
+            if info.constructor is not None:
+                constructor = info.constructor.declaration
+                self._validate_callable_types(constructor.parameters, constructor.declarations)
+
+    def _validate_callable_types(
+        self, parameters: tuple[nodes.Parameter, ...], declarations: tuple[nodes.Declaration, ...]
+    ) -> None:
+        for parameter in parameters:
+            self._validate_type_name(parameter.type, parameter.line, parameter.column)
+        for declaration in declarations:
+            self._validate_type_name(declaration.type, declaration.line, declaration.column)
+
+    def _validate_type_name(self, name: str, line: int, column: int) -> None:
+        if name not in ASSIGNABLE_TYPES and name not in self._classes.classes:
+            self._errors.append(SemanticError(
+                line, column, f"tipo de classe '{name}' não declarado", ERROR_CODE_UNKNOWN_TYPE,
+            ))
 
     def _check_command(self, command: nodes.Command) -> None:
         match command:
@@ -633,7 +677,9 @@ class ProgramChecker:
             case nodes.Print():
                 self._expression_type(command.expression)
             case nodes.Call():
-                self._expression_type(command.call)
+                previous = len(self._expressions.errors)
+                self._expressions.check_expression(command.call, allow_void=True)
+                self._errors.extend(self._expressions.errors[previous:])
             case nodes.Return():
                 self._check_return(command)
 
