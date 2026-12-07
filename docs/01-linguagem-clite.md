@@ -413,3 +413,8 @@ Par?metros e locais pertencem ao m?todo/construtor e n?o enxergam as vari?veis
 de `main`. Um nome simples resolve primeiro nesse ambiente e depois nos campos
 vis?veis da classe; `this.campo` acessa explicitamente o mesmo campo. Nomes
 duplicados ou locais/par?metros que ocultam campos produzem `E3002`.
+
+Arrays locais de m?todos/construtores e campos primitivos s?o acessados pelo
+nome simples (`v[i]`) no respectivo ambiente. Campos-array n?o s?o valores
+escalares (`obj.v` ? E3009); `obj.v[i]` n?o pertence ? gram?tica. Declaradores
+de array com tipo de classe s?o rejeitados pelo parser com `E2001`.
