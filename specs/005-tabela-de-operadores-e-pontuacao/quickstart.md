@@ -13,8 +13,9 @@ Pré-requisito: `uv sync` (ou Docker com Python 3.12 + uv).
 
 ```python
 from clite.lexer.lexer import Lexer
-Lexer("a <= b").scan()   # IDENT; depois LESS_EQUAL "<=" na coluna 3
-Lexer("a & b")           # scan() até o '&' levanta E1002 (linha 1, coluna 3)
+
+Lexer("a <= b").scan()  # IDENT; depois LESS_EQUAL "<=" na coluna 3
+Lexer("a & b")  # scan() até o '&' levanta E1002 (linha 1, coluna 3)
 ```
 
 Esperado: `a<=b` e `a < = b` dão sequências diferentes (`<=` vs `<` `=`).

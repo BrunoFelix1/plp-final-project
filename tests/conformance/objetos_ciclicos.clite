@@ -1,0 +1,5 @@
+class Elo {
+    Elo proximo;
+    Elo() { proximo = this; }
+}
+int main() { print(new Elo()); }

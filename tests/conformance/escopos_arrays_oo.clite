@@ -1,0 +1,15 @@
+class Base { int valores[2]; }
+class Calculadora extends Base {
+    Calculadora() { valores[0] = 1; }
+    float soma(float numero) {
+        int locais[2];
+        locais[0] = 2;
+        return float(valores[0] + locais[0]) + numero;
+    }
+}
+int main() {
+    Calculadora calculadora;
+    calculadora = new Calculadora();
+    print(calculadora.soma(2));
+    print(calculadora);
+}

@@ -1,0 +1,11 @@
+class Matematica {
+    int fatorial(int numero) {
+        if (numero == 0) return 1;
+        else return numero * fatorial(numero - 1);
+    }
+}
+int main() {
+    Matematica matematica;
+    matematica = new Matematica();
+    print(matematica.fatorial(5));
+}

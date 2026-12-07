@@ -33,9 +33,7 @@ COMMENT_TEXT = st.text(alphabet=string.ascii_letters)
 
 SAFE_PREFIXES = ["", "x", "1", "int ", "'a' ", "3.14 ", "("]
 SAFE_SUFFIXES = ["", "y", "1", " y", " z", ";", ")"]
-COMPOSITE_OPERATORS = {
-    lexeme: tag for lexeme, tag in OPERATORS.items() if len(lexeme) > 1
-}
+COMPOSITE_OPERATORS = {lexeme: tag for lexeme, tag in OPERATORS.items() if len(lexeme) > 1}
 
 
 def _shape(source: str) -> list[tuple[Tag, str]]:
@@ -59,9 +57,7 @@ def join_with_separators(lexemes: list[str], separator_choices: list[str]) -> st
 
 
 @given(left=WHITESPACE, middle=WHITESPACE, right=WHITESPACE)
-def test_espacos_nao_alteram_sequencia_de_tokens(
-    left: str, middle: str, right: str
-) -> None:
+def test_espacos_nao_alteram_sequencia_de_tokens(left: str, middle: str, right: str) -> None:
     spaced = f"a{left}<={middle}b{right}&&{left}c"
     assert _shape(spaced) == _shape("a<=b&&c")
 
@@ -79,9 +75,7 @@ def test_comentario_nao_altera_tokens_fora_dele(comment: str) -> None:
 
 @given(
     lexemes=st.lists(LEXEMES, max_size=MAX_LEXEMES_PER_SOURCE),
-    separator_choices=st.lists(
-        SEPARATORS, min_size=1, max_size=MAX_SEPARATOR_CHOICES
-    ),
+    separator_choices=st.lists(SEPARATORS, min_size=1, max_size=MAX_SEPARATOR_CHOICES),
 )
 def test_espaco_nao_muda_tags_quando_separadores_variam(
     lexemes: list[str], separator_choices: list[str]
@@ -108,9 +102,7 @@ def test_robustez_quando_ascii_imprimivel_aleatorio(source: str) -> None:
     prefix=st.sampled_from(SAFE_PREFIXES),
     suffix=st.sampled_from(SAFE_SUFFIXES),
 )
-def test_munch_quando_operador_composto_em_contexto(
-    lexeme: str, prefix: str, suffix: str
-) -> None:
+def test_munch_quando_operador_composto_em_contexto(lexeme: str, prefix: str, suffix: str) -> None:
     """O operador composto aparece inteiro, nunca dividido em dois."""
     tokens = tokenize(f"{prefix}{lexeme}{suffix}")
     found = [(token.lexeme, token.tag) for token in tokens]

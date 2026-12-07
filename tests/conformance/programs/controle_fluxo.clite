@@ -6,4 +6,6 @@ int main() {
         soma = soma + i;
         i = i + 1;
     }
+    print(i);
+    print(soma);
 }

@@ -39,8 +39,7 @@ def test_return_without_value() -> None:
 
 def test_constructor_with_parameters_and_new_arguments() -> None:
     program = Parser(
-        "class C { C(int value) { int copy; copy = value; } } "
-        "int main() { C c; c = new C(1); }"
+        "class C { C(int value) { int copy; copy = value; } } int main() { C c; c = new C(1); }"
     ).parse_program()
 
     constructor = program.classes[0].members[0]

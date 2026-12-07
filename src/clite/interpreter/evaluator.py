@@ -249,7 +249,9 @@ class Evaluator:
             raise _error(node, f"array '{node.name}' exige índice (expressão não checada)")
         if isinstance(value, Undef):
             if self._frame is not None and node.name not in self._frame.bindings:
-                raise _error(node, f"campo '{node.name}' usado sem valor (undef)", ERROR_CODE_UNDEFINED_FIELD)
+                raise _error(
+                    node, f"campo '{node.name}' usado sem valor (undef)", ERROR_CODE_UNDEFINED_FIELD
+                )
             message = f"variável '{node.name}' usada sem valor (undef)"
             raise _error(node, message, ERROR_CODE_UNDEFINED)
         return value
