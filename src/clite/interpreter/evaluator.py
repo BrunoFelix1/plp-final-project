@@ -198,6 +198,9 @@ class Evaluator:
             self._frame.bindings[name] = _widen(
                 value, cast(nodes.CliteType, type_of(self._frame.bindings[name]))
             )
+        elif self._frame is not None and self._frame.this is not None:
+            fields = self._frame.this.fields
+            fields[name] = _widen(value, cast(nodes.CliteType, type_of(fields[name])))
         else:
             state.set(name, _widen(value, cast(nodes.CliteType, type_of(state.get(name)))))
 
@@ -246,11 +249,17 @@ class Evaluator:
                 raise NotImplementedError("expressão OO ainda não é executável")
 
     def _variable(self, node: nodes.VarRef, state: State) -> RuntimeValue:
-        value = (
-            self._frame.bindings[node.name]
-            if self._frame is not None and node.name in self._frame.bindings
-            else state.get(node.name)
-        )
+        if self._frame is not None:
+            if node.name in self._frame.bindings:
+                value = self._frame.bindings[node.name]
+            elif self._frame.this is not None:
+                value = self._frame.this.fields[node.name]
+                if isinstance(value, Undef):
+                    raise _error(node, f"campo '{node.name}' usado sem valor (undef)", ERROR_CODE_UNDEFINED_FIELD)
+            else:
+                raise _error(node, f"variável '{node.name}' não declarada")
+        else:
+            value = state.get(node.name)
         if isinstance(value, ArrayValue):
             raise _error(node, f"array '{node.name}' exige índice (expressão não checada)")
         if isinstance(value, Undef):
