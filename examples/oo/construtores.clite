@@ -1,0 +1,19 @@
+class Animal {
+    int pernas;
+
+    Animal() {
+        this.pernas = 4;
+    }
+}
+
+class Cachorro extends Animal {
+    Cachorro(int pernasInicial) {
+        this.pernas = pernasInicial;
+    }
+}
+
+int main() {
+    Cachorro cachorro;
+    cachorro = new Cachorro(4);
+    print(cachorro.pernas);
+}

@@ -137,6 +137,20 @@ int main() {
 }
 ```
 
+Na extensão CLite-OO, classes vêm antes de `main`. Este exemplo executável
+mostra override, upcast e campo herdado: a chamada por `animal` ainda usa a
+implementação de `Cachorro` porque o despacho observa a classe dinâmica.
+
+```c
+class Animal { int pernas; Animal() { this.pernas = 4; } void fala() { print(0); } }
+class Cachorro extends Animal { Cachorro(int pernasInicial) { this.pernas = pernasInicial; } void fala() { print(1); } }
+int main() {
+    Animal animal; Cachorro cachorro;
+    cachorro = new Cachorro(4);
+    animal = cachorro; animal.fala(); print(animal.pernas);
+}
+```
+
 ## 4. Sintaxe léxica
 
 ### 4.1 Alfabeto
@@ -314,6 +328,9 @@ as variáveis do programa pertencem ao mesmo mapa de tipos (Apêndice A.3). Essa
   classe dinâmica da instância: o override mais específico vence e, se ausente,
   a busca sobe pelos ancestrais. Um upcast não altera a instância; chamar método
   em objeto `undef` produz `E4101`.
+- Os programas `examples/oo/override.clite`, `polimorfismo.clite` e
+  `heranca_campos.clite` demonstram essas regras; as saídas esperadas ficam em
+  `tests/conformance/`.
 
 ## 9. O que o núcleo **não** tem
 
