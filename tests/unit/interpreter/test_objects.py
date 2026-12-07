@@ -76,5 +76,7 @@ def test_method_frame_keeps_locals_and_returns_expression() -> None:
 
 def test_method_without_return_raises_e4103() -> None:
     with pytest.raises(RuntimeCliteError) as error:
-        run("class C { int method() { int x; x = 1; } } int main() { C c; c = new C(); c.method(); }")
+        run(
+            "class C { int method() { int x; x = 1; } } int main() { C c; c = new C(); c.method(); }"
+        )
     assert error.value.code == "E4103"

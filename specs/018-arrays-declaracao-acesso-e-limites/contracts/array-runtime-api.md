@@ -20,7 +20,8 @@ class ArrayValue:
 @classmethod
 def initial(cls, declarations: Iterable[Declaration]) -> State: ...
 
-def get(self, name: str) -> Value: ...          # pode ser ArrayValue
+
+def get(self, name: str) -> Value: ...  # pode ser ArrayValue
 def set(self, name: str, value: Value) -> None: ...
 def snapshot(self) -> dict[str, Value]: ...
 ```

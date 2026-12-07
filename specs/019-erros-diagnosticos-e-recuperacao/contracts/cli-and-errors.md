@@ -4,12 +4,18 @@
 
 ```python
 class CliteError(Exception):
-    code: str; line: int; column: int; message: str
+    code: str
+    line: int
+    column: int
+    message: str
+
 
 class Parser:
     def __init__(self, source: str, max_errors: int = 1) -> None: ...
+
     errors: list[ParserError]
-    def parse_program(self) -> Program: ...   # levanta errors[0] se houve erro
+
+    def parse_program(self) -> Program: ...  # levanta errors[0] se houve erro
 ```
 
 ## CLI

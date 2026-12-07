@@ -102,18 +102,23 @@ Exemplos mínimos em Python:
 from dataclasses import dataclass
 from typing import Protocol
 
+
 @dataclass(frozen=True)
 class Report:
     data: bytes
 
+
 class PDFExporter:
     def export(self, report: Report) -> bytes: ...
+
 
 class Discount(Protocol):
     def apply(self, value: float) -> float: ...
 
+
 class VIPDiscount:
     def apply(self, value: float) -> float: ...
+
 
 class Checkout:
     def __init__(self, discount: Discount) -> None:

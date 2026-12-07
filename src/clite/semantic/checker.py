@@ -159,8 +159,11 @@ class TypeChecker:
                 )
             case nodes.ThisRef():
                 if self._current_class is None:
-                    return self._fail(expression, ERROR_CODE_THIS_CONTEXT,
-                                      "'this' só pode ser usado dentro de método")
+                    return self._fail(
+                        expression,
+                        ERROR_CODE_THIS_CONTEXT,
+                        "'this' só pode ser usado dentro de método",
+                    )
                 return self._current_class
             case nodes.NewObject():
                 self._check_constructor_call(expression)
@@ -192,43 +195,60 @@ class TypeChecker:
         if receiver is None:
             return None
         if receiver not in self._classes.classes:
-            return self._fail(access, ERROR_CODE_FIELD_ACCESS,
-                              f"tipo '{receiver}' não possui campos")
+            return self._fail(
+                access, ERROR_CODE_FIELD_ACCESS, f"tipo '{receiver}' não possui campos"
+            )
         field = self._classes.field(receiver, access.name)
         if field is None:
-            return self._fail(access, ERROR_CODE_FIELD_ACCESS,
-                              f"campo '{access.name}' não existe no tipo '{receiver}'")
+            return self._fail(
+                access,
+                ERROR_CODE_FIELD_ACCESS,
+                f"campo '{access.name}' não existe no tipo '{receiver}'",
+            )
         if field.size is not None:
-            return self._fail(access, ERROR_CODE_ARRAY_MISUSE, "array de campo exige índice pelo nome simples")
+            return self._fail(
+                access, ERROR_CODE_ARRAY_MISUSE, "array de campo exige índice pelo nome simples"
+            )
         return field.type
 
     def _check_method_call(self, call: nodes.MethodCall) -> CliteType | None:
         receiver_type: str | None
         if call.receiver is None:
             if self._current_class is None:
-                return self._fail(call, ERROR_CODE_METHOD_CALL,
-                                  "chamada sem receptor fora de método")
+                return self._fail(
+                    call, ERROR_CODE_METHOD_CALL, "chamada sem receptor fora de método"
+                )
             receiver_type = self._current_class
         else:
             receiver_type = self.check_expression(call.receiver)
         if receiver_type is None:
             return None
         if receiver_type not in self._classes.classes:
-            return self._fail(call, ERROR_CODE_METHOD_CALL,
-                              f"tipo '{receiver_type}' não possui métodos")
+            return self._fail(
+                call, ERROR_CODE_METHOD_CALL, f"tipo '{receiver_type}' não possui métodos"
+            )
         method = self._classes.method(receiver_type, call.name)
         if method is None:
-            return self._fail(call, ERROR_CODE_METHOD_CALL,
-                              f"método '{call.name}' não existe no tipo '{receiver_type}'")
+            return self._fail(
+                call,
+                ERROR_CODE_METHOD_CALL,
+                f"método '{call.name}' não existe no tipo '{receiver_type}'",
+            )
         if len(call.arguments) != len(method.parameter_types):
-            return self._fail(call, ERROR_CODE_METHOD_CALL,
-                              f"método '{call.name}' espera {len(method.parameter_types)} argumento(s)")
+            return self._fail(
+                call,
+                ERROR_CODE_METHOD_CALL,
+                f"método '{call.name}' espera {len(method.parameter_types)} argumento(s)",
+            )
         valid = True
         for argument, parameter in zip(call.arguments, method.parameter_types, strict=True):
             argument_type = self.check_expression(argument)
             if argument_type is not None and not self._is_assignable(argument_type, parameter):
-                self._fail(argument, ERROR_CODE_METHOD_CALL,
-                           f"argumento incompatível: {argument_type} não é atribuível a {parameter}")
+                self._fail(
+                    argument,
+                    ERROR_CODE_METHOD_CALL,
+                    f"argumento incompatível: {argument_type} não é atribuível a {parameter}",
+                )
                 valid = False
         return method.return_type if valid else None
 
@@ -236,29 +256,38 @@ class TypeChecker:
         try:
             info = self._classes.lookup(expression.class_name, expression.line, expression.column)
         except SemanticError as error:
-            self._errors.append(SemanticError(
-                error.line, error.column, error.message, ERROR_CODE_UNKNOWN_TYPE,
-            ))
+            self._errors.append(
+                SemanticError(
+                    error.line,
+                    error.column,
+                    error.message,
+                    ERROR_CODE_UNKNOWN_TYPE,
+                )
+            )
             return
         constructor = info.constructor
         expected = () if constructor is None else constructor.parameter_types
         if len(expression.arguments) != len(expected):
-            self._errors.append(SemanticError(
-                expression.line,
-                expression.column,
-                f"construtor de '{expression.class_name}' espera {len(expected)} argumento(s)",
-                ERROR_CODE_CONSTRUCTOR_ARGUMENTS,
-            ))
+            self._errors.append(
+                SemanticError(
+                    expression.line,
+                    expression.column,
+                    f"construtor de '{expression.class_name}' espera {len(expected)} argumento(s)",
+                    ERROR_CODE_CONSTRUCTOR_ARGUMENTS,
+                )
+            )
             return
         for argument, parameter in zip(expression.arguments, expected, strict=True):
             argument_type = self.check_expression(argument)
             if argument_type is not None and not self._is_assignable(argument_type, parameter):
-                self._errors.append(SemanticError(
-                    argument.line,
-                    argument.column,
-                    f"argumento incompatível: {argument_type} não é atribuível a {parameter}",
-                    ERROR_CODE_CONSTRUCTOR_ARGUMENTS,
-                ))
+                self._errors.append(
+                    SemanticError(
+                        argument.line,
+                        argument.column,
+                        f"argumento incompatível: {argument_type} não é atribuível a {parameter}",
+                        ERROR_CODE_CONSTRUCTOR_ARGUMENTS,
+                    )
+                )
 
     def check_method(self, class_name: str, method: nodes.MethodDecl) -> None:
         """Checa corpo de método no contexto de classe e assinatura."""
@@ -270,8 +299,14 @@ class TypeChecker:
             self._check_method_command(command)
         has_return = any(self._contains_return(command) for command in method.commands)
         if method.return_type != "void" and not has_return:
-            self._errors.append(SemanticError(method.line, method.column,
-                f"método '{method.name}' termina sem return", ERROR_CODE_RETURN))
+            self._errors.append(
+                SemanticError(
+                    method.line,
+                    method.column,
+                    f"método '{method.name}' termina sem return",
+                    ERROR_CODE_RETURN,
+                )
+            )
         self._current_class, self._current_method, self._locals = old_class, old_method, old_locals
 
     def check_constructor(self, class_name: str, constructor: nodes.ConstructorDecl) -> None:
@@ -293,13 +328,20 @@ class TypeChecker:
 
     def _register_local_declarations(self, declarations: tuple[nodes.Declaration, ...]) -> None:
         for declaration in declarations:
-            field = self._classes.field(self._current_class, declaration.name) if self._current_class else None
+            field = (
+                self._classes.field(self._current_class, declaration.name)
+                if self._current_class
+                else None
+            )
             if declaration.name in self._locals or field is not None:
-                self._errors.append(SemanticError(
-                    declaration.line, declaration.column,
-                    f"nome local '{declaration.name}' já declarado ou colide com campo",
-                    ERROR_CODE_DUPLICATE,
-                ))
+                self._errors.append(
+                    SemanticError(
+                        declaration.line,
+                        declaration.column,
+                        f"nome local '{declaration.name}' já declarado ou colide com campo",
+                        ERROR_CODE_DUPLICATE,
+                    )
+                )
             else:
                 self._locals[declaration.name] = declaration
 
@@ -318,7 +360,11 @@ class TypeChecker:
             case nodes.Block():
                 return any(self._contains_return(child) for child in command.commands)
             case nodes.If():
-                return self._contains_return(command.then) and command.else_branch is not None and self._contains_return(command.else_branch)
+                return (
+                    self._contains_return(command.then)
+                    and command.else_branch is not None
+                    and self._contains_return(command.else_branch)
+                )
             case nodes.While():
                 return False
             case _:
@@ -332,9 +378,19 @@ class TypeChecker:
             case nodes.Assign():
                 target = self.check_expression(command.target)
                 source = self.check_expression(command.source)
-                if target is not None and source is not None and not self._is_assignable(source, target):
-                    self._errors.append(SemanticError(command.line, command.column,
-                        f"não é possível atribuir {source} a {target}", ERROR_CODE_INCOMPATIBLE_CLASS))
+                if (
+                    target is not None
+                    and source is not None
+                    and not self._is_assignable(source, target)
+                ):
+                    self._errors.append(
+                        SemanticError(
+                            command.line,
+                            command.column,
+                            f"não é possível atribuir {source} a {target}",
+                            ERROR_CODE_INCOMPATIBLE_CLASS,
+                        )
+                    )
             case nodes.If():
                 self._check_method_condition(command.test)
                 self._check_method_command(command.then)
@@ -353,26 +409,44 @@ class TypeChecker:
     def _check_method_condition(self, expression: nodes.Expression) -> None:
         result = self.check_expression(expression)
         if result is not None and result != "bool":
-            self._errors.append(SemanticError(expression.line, expression.column,
-                f"condição deve ser bool, encontrado {result}", ERROR_CODE_CONDITION_TYPE))
+            self._errors.append(
+                SemanticError(
+                    expression.line,
+                    expression.column,
+                    f"condição deve ser bool, encontrado {result}",
+                    ERROR_CODE_CONDITION_TYPE,
+                )
+            )
 
     def _check_method_return(self, statement: nodes.Return) -> None:
         if self._current_constructor is not None:
-            self._errors.append(SemanticError(
-                statement.line,
-                statement.column,
-                "return não é permitido em construtor",
-                ERROR_CODE_CONSTRUCTOR_RETURN,
-            ))
+            self._errors.append(
+                SemanticError(
+                    statement.line,
+                    statement.column,
+                    "return não é permitido em construtor",
+                    ERROR_CODE_CONSTRUCTOR_RETURN,
+                )
+            )
             return
         expected = self._current_method.return_type if self._current_method else "void"
-        actual = None if statement.expression is None else self.check_expression(statement.expression)
-        valid = (expected == "void" and statement.expression is None) or (expected != "void" and actual is not None)
+        actual = (
+            None if statement.expression is None else self.check_expression(statement.expression)
+        )
+        valid = (expected == "void" and statement.expression is None) or (
+            expected != "void" and actual is not None
+        )
         if valid and actual is not None and not self._is_assignable(actual, expected):
             valid = False
         if not valid:
-            self._errors.append(SemanticError(statement.line, statement.column,
-                f"return incompatível com tipo {expected}", ERROR_CODE_RETURN))
+            self._errors.append(
+                SemanticError(
+                    statement.line,
+                    statement.column,
+                    f"return incompatível com tipo {expected}",
+                    ERROR_CODE_RETURN,
+                )
+            )
 
     def _check_array_ref(self, reference: nodes.ArrayRef) -> CliteType | None:
         declaration = self._resolve(reference)
@@ -404,11 +478,15 @@ class TypeChecker:
                 field = self._classes.field(self._current_class, reference.name)
                 if field is not None:
                     if field.size is not None:
-                        return nodes.ArrayDecl(field.name, field.type, field.size, field.line, field.column)
+                        return nodes.ArrayDecl(
+                            field.name, field.type, field.size, field.line, field.column
+                        )
                     return nodes.VarDecl(field.name, field.type, field.line, field.column)
                 raise SemanticError(
-                    reference.line, reference.column,
-                    f"variável '{reference.name}' não declarada", ERROR_CODE_UNDECLARED,
+                    reference.line,
+                    reference.column,
+                    f"variável '{reference.name}' não declarada",
+                    ERROR_CODE_UNDECLARED,
                 )
             return self._symbols.lookup(reference.name, reference.line, reference.column)
         except SemanticError as error:
@@ -462,7 +540,9 @@ class TypeChecker:
         self, binary: nodes.Binary, left: CliteType, right: CliteType
     ) -> CliteType | None:
         if left in self._classes.classes or right in self._classes.classes:
-            return self._fail(binary, ERROR_CODE_OPERAND_TYPE, "operador relacional exige tipos primitivos")
+            return self._fail(
+                binary, ERROR_CODE_OPERAND_TYPE, "operador relacional exige tipos primitivos"
+            )
         if left != right:
             return self._fail(
                 binary,
@@ -582,14 +662,18 @@ class ProgramChecker:
         for info in self._classes.classes.values():
             if info.ancestor is None:
                 continue
-            parent = self._classes.lookup(info.ancestor, info.declaration.line, info.declaration.column)
+            parent = self._classes.lookup(
+                info.ancestor, info.declaration.line, info.declaration.column
+            )
             if parent.constructor is not None and parent.constructor.parameter_types:
-                self._errors.append(SemanticError(
-                    info.declaration.line,
-                    info.declaration.column,
-                    f"superclasse '{parent.name}' exige construtor sem parâmetros",
-                    ERROR_CODE_SUPER_CONSTRUCTOR,
-                ))
+                self._errors.append(
+                    SemanticError(
+                        info.declaration.line,
+                        info.declaration.column,
+                        f"superclasse '{parent.name}' exige construtor sem parâmetros",
+                        ERROR_CODE_SUPER_CONSTRUCTOR,
+                    )
+                )
 
     def _validate_overrides(self) -> None:
         for info in self._classes.classes.values():
@@ -605,10 +689,18 @@ class ProgramChecker:
                     and parent.return_type in self._classes.classes
                     and self._classes.is_subtype(method.return_type, parent.return_type)
                 )
-                compatible = method.parameter_types == parent.parameter_types and (same_return or covariant)
+                compatible = method.parameter_types == parent.parameter_types and (
+                    same_return or covariant
+                )
                 if not compatible:
-                    self._errors.append(SemanticError(method.declaration.line, method.declaration.column,
-                        f"sobreescrita incompatível de '{name}'", ERROR_CODE_OVERRIDE))
+                    self._errors.append(
+                        SemanticError(
+                            method.declaration.line,
+                            method.declaration.column,
+                            f"sobreescrita incompatível de '{name}'",
+                            ERROR_CODE_OVERRIDE,
+                        )
+                    )
 
     def _register_declarations(self, declarations: tuple[nodes.Declaration, ...]) -> None:
         for declaration in declarations:
@@ -642,9 +734,14 @@ class ProgramChecker:
 
     def _validate_type_name(self, name: str, line: int, column: int) -> None:
         if name not in ASSIGNABLE_TYPES and name not in self._classes.classes:
-            self._errors.append(SemanticError(
-                line, column, f"tipo de classe '{name}' não declarado", ERROR_CODE_UNKNOWN_TYPE,
-            ))
+            self._errors.append(
+                SemanticError(
+                    line,
+                    column,
+                    f"tipo de classe '{name}' não declarado",
+                    ERROR_CODE_UNKNOWN_TYPE,
+                )
+            )
 
     def _check_command(self, command: nodes.Command) -> None:
         match command:
@@ -704,17 +801,33 @@ class ProgramChecker:
         method = self._expressions._current_method
         if method is None:
             if statement.expression is not None:
-                self._errors.append(SemanticError(statement.line, statement.column,
-                    "main não pode retornar um valor", ERROR_CODE_RETURN))
+                self._errors.append(
+                    SemanticError(
+                        statement.line,
+                        statement.column,
+                        "main não pode retornar um valor",
+                        ERROR_CODE_RETURN,
+                    )
+                )
             return
         expected = method.return_type
-        actual = None if statement.expression is None else self._expression_type(statement.expression)
-        valid = (expected == "void" and actual is None) or (expected != "void" and actual is not None)
+        actual = (
+            None if statement.expression is None else self._expression_type(statement.expression)
+        )
+        valid = (expected == "void" and actual is None) or (
+            expected != "void" and actual is not None
+        )
         if valid and actual is not None and not self._expressions._is_assignable(actual, expected):
             valid = False
         if not valid:
-            self._errors.append(SemanticError(statement.line, statement.column,
-                f"return incompatível com tipo {expected}", ERROR_CODE_RETURN))
+            self._errors.append(
+                SemanticError(
+                    statement.line,
+                    statement.column,
+                    f"return incompatível com tipo {expected}",
+                    ERROR_CODE_RETURN,
+                )
+            )
 
     def _check_condition(self, test: nodes.Expression) -> None:
         test_type = self._expression_type(test)
