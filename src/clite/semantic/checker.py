@@ -16,7 +16,7 @@ from typing import cast
 
 from clite.ast import nodes
 from clite.errors import SemanticError
-from clite.symbols import SymbolTable
+from clite.symbols import ClassTable, SymbolTable
 
 CliteType = nodes.CliteType
 
@@ -297,6 +297,7 @@ class ProgramChecker:
 
     def __init__(self) -> None:
         self._symbols = SymbolTable()
+        self._classes = ClassTable()
         self._expressions = TypeChecker(self._symbols)
         self._errors: list[SemanticError] = []
 
@@ -310,8 +311,17 @@ class ProgramChecker:
         """Cópia defensiva dos diagnósticos do programa e das expressões."""
         return list(self._errors)
 
+    @property
+    def classes(self) -> ClassTable:
+        """Tabela OO coletada; expressões OO ainda não são verificadas."""
+        return self._classes
+
     def check_program(self, program: nodes.Program) -> list[SemanticError]:
         """Registra declarações, percorre os comandos e devolve os diagnósticos."""
+        try:
+            self._classes.collect(program.classes)
+        except SemanticError as error:
+            self._errors.append(error)
         self._register_declarations(program.declarations)
         for command in program.commands:
             self._check_command(command)

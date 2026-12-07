@@ -215,11 +215,33 @@ Expressão     = VarRef(nome) | ArrayRef(nome, índice) | Valor
               | Conversão(tipo, termo)
 Classe        = ClassDecl(nome, extends?, membros)
 Membro        = FieldDecl(nome, tipo, tamanho?) | MethodDecl(nome, retorno, parâmetros, declarações, comandos)
+              | ConstructorDecl(nome, parâmetros, declarações, comandos)
 Expressão     = ... | ThisRef | NewObject(classe) | MemberAccess(receptor, nome)
                | MethodCall(nome, argumentos, receptor?)
 Comando       = ... | Return(expressão?) | Call(chamada)
 Valor         = IntValor | FloatValor | BoolValor | CharValor
 ```
+
+A extensão OO implementada nesta etapa acrescenta os nós imutáveis abaixo:
+
+```text
+Parâmetro     = Parameter(nome, tipo)
+Campo         = FieldDecl(nome, tipo, tamanho?)
+Método        = MethodDecl(nome, retorno, parâmetros, declarações, comandos)
+Construtor    = ConstructorDecl(nome, parâmetros, declarações, comandos)
+Classe        = ClassDecl(nome, ancestral?, membros)
+Expressão OO  = ThisRef | NewObject(classe) | MemberAccess(receptor, nome)
+              | MethodCall(nome, argumentos, receptor?)
+Comando OO    = Return(expressão?) | Call(chamada)
+Programa      = Programa(declarações, comandos, classes)
+```
+
+`ClassDecl.members` contém `FieldDecl`, `MethodDecl` e `ConstructorDecl`; `Program.classes`
+contém as classes antes do `main`. Os nós carregam posição (`line`, `column`) e
+são `dataclass(frozen=True)`; as coleções são tuplas. A tabela de símbolos
+derivada (`ClassInfo`/`MethodInfo`/`ConstructorInfo`) registra ancestralidade,
+campos e assinaturas,
+sem executar ou checar expressões OO nesta etapa.
 
 Nesta notação, `declarações` e `comandos` são campos do nó `Programa`, não
 produções da gramática concreta. `Conversão` representa `Tipo ( Expressão )` e
