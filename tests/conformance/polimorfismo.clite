@@ -1,0 +1,32 @@
+// O tipo estático é Forma, mas a classe dinâmica escolhe cada fala.
+class Forma {
+    void desenha() {
+        print(0);
+    }
+}
+
+class Quadrado extends Forma {
+    void desenha() {
+        print(1);
+    }
+}
+
+class Circulo extends Forma {
+    void desenha() {
+        print(2);
+    }
+}
+
+int main() {
+    Forma forma;
+    Quadrado quadrado;
+    Circulo circulo;
+    quadrado = new Quadrado();
+    circulo = new Circulo();
+    forma = quadrado;
+    forma.desenha();
+    forma = circulo;
+    forma.desenha();
+    forma = new Forma();
+    forma.desenha();
+}

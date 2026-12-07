@@ -177,6 +177,7 @@ class Tag(IntEnum):
     RPAREN = 297
     LBRACKET = 298
     RBRACKET = 299
+    DOT = 301
 
     # ================================================= #
     # Fim do arquivo
@@ -184,4 +185,4 @@ class Tag(IntEnum):
     # EOF --> End Of File, ou seja, fim do arquivo.
     # ================================================= #
 
-    EOF = 300
+    EOF = 302

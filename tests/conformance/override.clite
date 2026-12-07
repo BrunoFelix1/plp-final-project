@@ -1,0 +1,25 @@
+// O override muda a resposta do mesmo objeto depois de um upcast.
+class Animal {
+    int pernas;
+
+    void fala() {
+        print(0);
+    }
+}
+
+class Cachorro extends Animal {
+    void fala() {
+        print(1);
+    }
+}
+
+int main() {
+    Animal animal;
+    Cachorro cachorro;
+    cachorro = new Cachorro();
+    cachorro.pernas = 4;
+    cachorro.fala();
+    animal = cachorro;
+    animal.fala();
+    print(animal.pernas);
+}

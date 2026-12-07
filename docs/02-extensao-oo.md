@@ -44,7 +44,7 @@ Programa        → { DeclaraçãoClasse } int main ( ) { Declarações Comandos
 DeclaraçãoClasse → class Id [ extends Id ] { { Membro } }
 Membro           → DeclaraçãoCampo | DeclaraçãoMetodo
                  | DeclaraçãoConstrutor
-DeclaraçãoCampo  → Tipo Id { , Id } ;
+DeclaraçãoCampo  → Tipo Id [ [ Inteiro ] ] { , Id [ [ Inteiro ] ] } ;
 DeclaraçãoMetodo → TipoRetorno Id ( Parâmetros ) { Declarações Comandos }
 DeclaraçãoConstrutor → Id ( Parâmetros ) { Declarações Comandos }
 TipoRetorno      → Tipo | void
@@ -60,7 +60,7 @@ ComandoRetorno   → return [ Expressão ] ;
 ComandoPrint     → print ( Expressão ) ;
 
 Atribuição       → Alvo = Expressão ;
-Alvo             → Id [ [ Expressão ] ] | Pósfixo . Id
+Alvo             → Id [ [ Expressão ] ] | Primário . Id { . Id }
 
 Expressão        → …v1… 
 Fator            → [ OpUn ] Pósfixo
@@ -82,9 +82,13 @@ Observações de parsing:
   A superclasse é inicializada por `super()` implícito sem argumentos.
 - `Alvo` aceita `obj.campo` e `obj.campo.campo`, mas **não** `obj.arr[i]` nem
   `obj.m().campo` como alvo. Arrays só existem como variável local/campo de tipo
-  primitivo, acessados diretamente pelo nome (`v[i]`).
+  primitivo, acessados diretamente pelo nome (`v[i]`); a declaração com `Id` como
+  tipo não pode receber um declarador de array.
 - Chamada sem receptor (`m(1, 2)`) dentro de um método equivale a
   `this.m(1, 2)`. Dentro de `main` isso é erro semântico: não há funções.
+- `Argumentos` é a lista vazia ou uma lista não vazia separada por vírgulas.
+  Uma expressão de tipo `void` não pode ocupar a posição de argumento nem de
+  subexpressão; a rejeição é semântica, não uma ambiguidade sintática.
 
 ## 3. Exemplo completo
 
@@ -154,12 +158,12 @@ Além das regras A.1–A.6 do núcleo:
 | OO-1 | Nomes de classe são únicos. O grafo de `extends` é acíclico. |
 | OO-2 | Campos de uma classe têm nomes únicos; um campo não pode repetir o nome de um campo de qualquer ancestral. |
 | OO-3 | Métodos de uma classe têm nomes únicos (sem sobrecarga). |
-| OO-4 | Uma sobreescrita exige **mesmo nome, mesma lista de tipos de parâmetros** e tipo de retorno igual ou subtipo do original. |
+| OO-4 | Uma sobreescrita exige **mesmo nome, mesma lista de tipos de parâmetros**; o retorno deve ser igual ou covariante (subtipo de classe) ao original. `void` só sobrescreve `void`. |
 | OO-5 | `new C(args)` tem tipo `C`; `this` tem o tipo da classe que o contém. A aridade e os tipos dos argumentos devem coincidir. |
 | OO-6 | `e.f` exige que o tipo estático de `e` seja uma classe que declare `f` (nela ou em ancestral). |
 | OO-7 | `e.m(a₁…aₙ)`: `m` deve existir no tipo estático de `e`; aridade igual; cada argumento atribuível ao parâmetro; resultado é o tipo declarado. |
 | OO-8 | `S` é atribuível a `T` se `S == T` ou `S` é subclasse de `T`. Vale para atribuição, argumentos e `return`. |
-| OO-9 | Em método não `void`, `return expr;` com expr atribuível ao tipo de retorno; em `void`, só `return;`. |
+| OO-9 | Em método não `void`, `return expr;` com expr atribuível ao tipo de retorno; em `void`, só `return;`. Um método não `void` precisa retornar em todo caminho alcançável. |
 | OO-10 | `main` não pode conter `return` com valor, e não pode declarar métodos. |
 | OO-11 | Um parâmetro ou local não pode repetir o nome de um campo visível (evita ambiguidade silenciosa). |
 
@@ -218,10 +222,10 @@ Cada programa tem uma saída esperada em `tests/conformance/` e roda no CI.
 
 ## 9. Ordem de implementação
 
-1. Gramática e regras de tipo (este documento) — ticket `docs: 027`.
+1. Gramática e regras de tipo (este documento) — ticket `docs: 026`.
 2. Léxico e parser de classes e construtores (sem execução) — `feat: 027`.
 3. AST, tabela de símbolos, construtores e hierarquia — `feat: 028`.
-4. `new`, campos, `this`, chamada de método — `feat: 030`.
-5. Verificação de tipos OO e override — `feat: 031`.
-6. Despacho dinâmico — `feat: 032`.
-7. Programas e testes de polimorfismo — `feat: 033`.
+4. `new`, campos, `this`, chamada de método — `feat: 029`.
+5. Verificação de tipos OO e override — `feat: 030`.
+6. Despacho dinâmico — `feat: 031`.
+7. Programas e testes de polimorfismo — `feat: 032`.
