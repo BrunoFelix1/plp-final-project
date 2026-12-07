@@ -1,6 +1,6 @@
 [project]
 name = "clite"
-version = "0.0.0"
+version = "1.0.0"
 description = "Interpretador da linguagem CLite, escrito em Python, com extensão orientada a objetos"
 readme = "README.md"
 requires-python = ">=3.12"
@@ -54,6 +54,7 @@ branch = true
 [tool.coverage.report]
 show_missing = true
 skip_covered = true
+fail_under = 85
 
 [tool.ruff]
 line-length = 100
