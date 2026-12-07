@@ -426,3 +426,10 @@ Override exige igualdade dos retornos primitivos/void; covari?ncia somente
 entre classes. Tipo de classe inexistente ? `E3117`; chamada `void` usada como
 valor ? `E3118` (como comando, ? v?lida). Relacionais aceitam apenas primitivos.
 `return;` encerra main normalmente; `return valor;` em main ? `E3110`.
+
+### Impress?o de objetos
+
+`print(obj)` usa a classe din?mica e campos na ordem base?derivada:
+`C{ campo=valor, outro=undef }`. Classe vazia produz `C{}`; arrays de campos
+usam `[valor, undef]`. Uma refer?ncia que fecha um ciclo ? `C{...}`; aliases
+sem ciclo s?o expandidos normalmente. N?o h? endere?os de mem?ria na sa?da.
