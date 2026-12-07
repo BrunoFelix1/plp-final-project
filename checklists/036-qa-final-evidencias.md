@@ -1,19 +1,19 @@
 # QA final — ticket #36
 
-Evidências da consolidação 040–047, reproduzidas em 07/12/2026. A publicação
+Evidências da consolidação 040–048, reproduzidas em 07/12/2026. A publicação
 continua condicionada ao commit final validado na main e à revisão exigida pelo GitHub.
 
 ## Gates
 
 | Comando | Resultado |
 |---|---|
-| `make check` (equivalentes Windows) | **PASS** — ruff, formatação, mypy e 600 testes |
+| `make check` (equivalentes Windows) | **PASS** — ruff, formatação, mypy e 615 testes |
 | `make magic` | **PASS** — nenhum número mágico |
-| `uv run pytest -m conformance -q` | **PASS** — 21 casos, todos com timeout por subprocesso |
-| `uv run pytest --cov --cov-report=json:coverage.json` | **PASS** — 93,75% geral; mínimo exigido 85% |
+| `uv run pytest -m conformance -q` | **PASS** — 22 casos, todos com timeout por subprocesso |
+| `uv run pytest --cov --cov-report=json:coverage.json` | **PASS** — 93,56% geral; mínimo exigido 85% |
 | `uv run python -m tools.check_critical_coverage coverage.json` | **PASS** — linhas e ramos dos caminhos críticos integralmente cobertos |
-| `uv build` e `uv run python tools/smoke_release.py` | **PASS** — wheel sem dependências; sete programas fora do checkout |
-| Matriz CI Linux/Windows, Python 3.12/3.13 | Configurada; consultar os checks do PR 047 e do commit final |
+| `uv build` e `uv run python tools/smoke_release.py` | Wheel sem dependências validado; repetir no commit final com oito programas |
+| Matriz CI Linux/Windows, Python 3.12/3.13 | **PASS** no PR #98; repetir no commit final |
 | `git diff --check` | **PASS** |
 
 ## Exemplos
@@ -47,7 +47,7 @@ check, tokens e os três programas OO passaram.
 
 Os casos de `docs/06` estão cobertos por `tests/unit/lexer/`,
 `tests/unit/parser/`, `tests/unit/semantic/`, `tests/unit/interpreter/` e pelos
-21 casos em `tests/conformance/`; códigos e posições são afirmados nas regressões
+22 casos em `tests/conformance/`; códigos e posições são afirmados nas regressões
 em `tests/errors/` e nos testes OO. L-01–L-04 foram implementadas na consolidação.
 
 O gate crítico verifica reconhecimento léxico, precedência, regras primitivas de

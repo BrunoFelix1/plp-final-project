@@ -1,0 +1,14 @@
+class Contador {
+    int valor;
+    void define(int novo) { valor = novo; }
+    void inicia() { this.define(7); }
+}
+class Caixa { Contador contador; }
+int main() {
+    Caixa caixa;
+    caixa = new Caixa();
+    caixa.contador = new Contador();
+    caixa.contador.inicia();
+    (caixa.contador).define(8);
+    print(caixa.contador.valor);
+}

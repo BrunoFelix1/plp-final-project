@@ -14,6 +14,11 @@ do PR desta branch; o procedimento está em [`docs/demo.md`](docs/demo.md).
 - classes, campos, métodos, `extends`, `new`, `this`, `return`, `void`;
 - override e despacho dinâmico para demonstrar polimorfismo;
 - diagnósticos com código, posição e recuperação sintática configurável.
+- construtores mínimos e escopos próprios para métodos/construtores;
+- campos implícitos, arrays locais/herdados e coerções em chamadas/retornos;
+- validação segura de hierarquias, tipos declarados, void e override;
+- impressão determinística de objetos, inclusive grafos com ciclos;
+- comandos com `this` e receptores compostos, respeitando a gramática normativa.
 
 ### Ferramentas e documentação
 
@@ -21,6 +26,9 @@ do PR desta branch; o procedimento está em [`docs/demo.md`](docs/demo.md).
 - exemplos léxicos, do núcleo e OO, com suíte de conformance;
 - gramática congelada em `docs/01-linguagem-clite.md`;
 - manual, tutorial e roteiro de demonstração preservados e alinhados à CLI.
+- CI em Linux/Windows, Python 3.12/3.13, com instalação isolada do wheel;
+- cobertura geral mínima de 85% e cobertura integral dos caminhos críticos;
+- conformidade por subprocesso com timeout também no Windows.
 
 ### Verificação
 

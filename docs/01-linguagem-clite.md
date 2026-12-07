@@ -433,6 +433,12 @@ entre classes. Tipo de classe inexistente é `E3117`; chamada `void` usada como
 valor é `E3118` (como comando, é válida). Relacionais aceitam apenas primitivos.
 `return;` encerra main normalmente; `return valor;` em main é `E3110`.
 
+Chamadas também são comandos com receptores explícitos ou compostos:
+`this.m();`, `obj.campo.m();` e `(obj).m();`. Um resultado de chamada não é
+alvo de atribuição. A gramática permite um único unário sem parênteses;
+`--x`/`!!b` são E2001, enquanto `-(-x)`/`!(!b)` são válidos. Declarar tipo de
+retorno em construtor é E3114 e chamar um construtor fora de `new` é E3115.
+
 ### Impressão de objetos
 
 `print(obj)` usa a classe dinâmica e campos na ordem base→derivada:

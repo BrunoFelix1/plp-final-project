@@ -503,30 +503,8 @@ class Parser:
         if self.current.tag == Tag.LBRACE:
             return self.parse_block()
 
-        if self.current.tag == Tag.IDENT:
-            if self._starts_call():
-                expression = self.parse_expression()
-                if not isinstance(expression, MethodCall):
-                    raise syntax_error(self.current, "esperava chamada, encontrou expressão")
-                self.expect(Tag.SEMICOLON)
-                return Call(expression, expression.line, expression.column)
-            return self.parse_assignment()
-
-        if self.current.tag == Tag.THIS:
-            token = self.advance()
-            self.expect(Tag.DOT)
-            member = self.expect(Tag.IDENT)
-            target: VarRef | ArrayRef | MemberAccess = MemberAccess(
-                ThisRef(token.line, token.column), member.lexeme, member.line, member.column
-            )
-            while cast(Tag, self.current.tag) == Tag.DOT:
-                self.advance()
-                member = self.expect(Tag.IDENT)
-                target = MemberAccess(target, member.lexeme, member.line, member.column)
-            self.expect(Tag.ASSIGN)
-            source = self.parse_expression()
-            self.expect(Tag.SEMICOLON)
-            return Assign(target, source, token.line, token.column)
+        if self.current.tag in {Tag.IDENT, Tag.THIS, Tag.LPAREN, Tag.NEW}:
+            return self._parse_reference_command()
 
         if self.current.tag == Tag.RETURN:
             return self.parse_return()
@@ -553,18 +531,31 @@ class Parser:
         self.lexer._index, self.lexer._line, self.lexer._column = state
         return token.tag == tag
 
-    def _starts_call(self) -> bool:
-        state = (self.lexer._index, self.lexer._line, self.lexer._column)
-        token = self.lexer.scan()
-        if token.tag == Tag.LPAREN:
-            result = True
-        elif token.tag == Tag.DOT:
-            self.lexer.scan()
-            result = self.lexer.scan().tag == Tag.LPAREN
-        else:
-            result = False
-        self.lexer._index, self.lexer._line, self.lexer._column = state
-        return result
+    def _parse_reference_command(self) -> Assign | Call:
+        start = self.current
+        expression = self.parse_primary()
+        if self.current.tag == Tag.ASSIGN:
+            if not self._is_assignment_target(expression) or start.tag == Tag.LPAREN:
+                raise syntax_error(self.current, "alvo de atribuição inválido")
+            self.advance()
+            source = self.parse_expression()
+            self.expect(Tag.SEMICOLON)
+            target = cast(VarRef | ArrayRef | MemberAccess, expression)
+            return Assign(target, source, start.line, start.column)
+        if not isinstance(expression, MethodCall):
+            raise syntax_error(self.current, "esperava atribuição ou chamada")
+        self.expect(Tag.SEMICOLON)
+        return Call(expression, expression.line, expression.column)
+
+    def _is_assignment_target(self, expression: Expression) -> bool:
+        if isinstance(expression, (VarRef, ArrayRef)):
+            return True
+        if not isinstance(expression, MemberAccess):
+            return False
+        receiver = expression.receiver
+        while isinstance(receiver, MemberAccess):
+            receiver = receiver.receiver
+        return isinstance(receiver, (VarRef, ThisRef))
 
     def parse_return(self) -> Return:
         token = self.expect(Tag.RETURN)
@@ -953,6 +944,8 @@ class Parser:
         # ======================================================================= #
         if self.current.tag in UNARY_OPERATORS:
             operator = self.advance()
+            if self.current.tag in UNARY_OPERATORS:
+                raise syntax_error(self.current, "unários consecutivos exigem parênteses")
             operand = self.parse_unary()
             # ======================================================================= #
             # O parser constrói: A recursão termina quando encontra algo que não seja um operador unário.
@@ -1033,7 +1026,9 @@ class Parser:
                 self.advance()
                 arguments = self.parse_arguments()
                 self.expect(Tag.RPAREN)
-                return MethodCall(token.lexeme, tuple(arguments), None, token.line, token.column)
+                return self.parse_postfix(
+                    MethodCall(token.lexeme, tuple(arguments), None, token.line, token.column)
+                )
             # ======================================================================= #
             # Reconhece uma referência a elemento de array
             # ======================================================================= #
@@ -1097,7 +1092,7 @@ class Parser:
             self.advance()
             expression = self.parse_expression()
             self.expect(Tag.RPAREN)
-            return expression
+            return self.parse_postfix(expression)
 
         raise syntax_error(token, f"expressao inesperada: {token.lexeme!r}")
 
