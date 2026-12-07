@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import cast
 
 from clite.ast import nodes
@@ -63,8 +63,16 @@ class ArrayValue:
         return ArrayValue(self.element_type, tuple(elements))
 
 
+@dataclass
+class ObjectValue:
+    """Instância com identidade: o mapa mutável preserva aliasing (docs/06 §4)."""
+
+    class_name: str
+    fields: dict[str, Value] = field(default_factory=dict)
+
+
 DefinedValue = IntValue | FloatValue | BoolValue | CharValue
-Value = DefinedValue | Undef | ArrayValue
+Value = DefinedValue | Undef | ArrayValue | ObjectValue
 
 
 class State:
@@ -110,10 +118,13 @@ VALUE_TYPES: dict[type[DefinedValue], nodes.CliteType] = {
 }
 
 
-def type_of(value: Value) -> nodes.CliteType:
+def type_of(value: Value) -> nodes.TypeName:
     """Tipo declarado da variável que guarda ``value``: ``Undef(t)`` dá ``t``."""
     if isinstance(value, ArrayValue):
         return value.element_type
     if isinstance(value, Undef):
         return value.type
-    return VALUE_TYPES[type(value)]
+    if isinstance(value, ObjectValue):
+        return value.class_name
+    value_type = type(value)
+    return VALUE_TYPES[value_type]

@@ -508,6 +508,22 @@ class Parser:
                 return Call(expression, expression.line, expression.column)
             return self.parse_assignment()
 
+        if self.current.tag == Tag.THIS:
+            token = self.advance()
+            self.expect(Tag.DOT)
+            member = self.expect(Tag.IDENT)
+            target: VarRef | ArrayRef | MemberAccess = MemberAccess(
+                ThisRef(token.line, token.column), member.lexeme, member.line, member.column
+            )
+            while cast(Tag, self.current.tag) == Tag.DOT:
+                self.advance()
+                member = self.expect(Tag.IDENT)
+                target = MemberAccess(target, member.lexeme, member.line, member.column)
+            self.expect(Tag.ASSIGN)
+            source = self.parse_expression()
+            self.expect(Tag.SEMICOLON)
+            return Assign(target, source, token.line, token.column)
+
         if self.current.tag == Tag.RETURN:
             return self.parse_return()
 
