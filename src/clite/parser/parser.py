@@ -289,6 +289,8 @@ class Parser:
         while True:
             size: int | None = None
             if self.current.tag == Tag.LBRACKET:
+                if type_name not in CONVERSION_TYPES.values():
+                    raise syntax_error(first, "arrays de objetos não fazem parte de CLite")
                 self.advance()
                 size = int(self.expect(Tag.INT_LITERAL).lexeme)
                 self.expect(Tag.RBRACKET)
@@ -421,6 +423,8 @@ class Parser:
             # Tag.RBRACKET --> Exige o fechamento ].
             # ================================================= #
             if self.current.tag == Tag.LBRACKET:
+                if variable_type not in CONVERSION_TYPES.values():
+                    raise syntax_error(name_token, "arrays de objetos não fazem parte de CLite")
                 self.advance()
 
                 size_token = self.expect(Tag.INT_LITERAL)

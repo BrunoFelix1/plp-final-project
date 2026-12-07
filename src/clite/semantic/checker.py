@@ -192,6 +192,8 @@ class TypeChecker:
         if field is None:
             return self._fail(access, ERROR_CODE_FIELD_ACCESS,
                               f"campo '{access.name}' não existe no tipo '{receiver}'")
+        if field.size is not None:
+            return self._fail(access, ERROR_CODE_ARRAY_MISUSE, "array de campo exige índice pelo nome simples")
         return field.type
 
     def _check_method_call(self, call: nodes.MethodCall) -> CliteType | None:

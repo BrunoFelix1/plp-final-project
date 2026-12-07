@@ -194,15 +194,8 @@ class Evaluator:
             return
         value = cast(DefinedValue, self.evaluate(node.source, state))
         name = node.target.name
-        if self._frame is not None and name in self._frame.bindings:
-            self._frame.bindings[name] = _widen(
-                value, cast(nodes.CliteType, type_of(self._frame.bindings[name]))
-            )
-        elif self._frame is not None and self._frame.this is not None:
-            fields = self._frame.this.fields
-            fields[name] = _widen(value, cast(nodes.CliteType, type_of(fields[name])))
-        else:
-            state.set(name, _widen(value, cast(nodes.CliteType, type_of(state.get(name)))))
+        target_type = cast(nodes.CliteType, type_of(self._read_binding(name, state)))
+        self._write_binding(name, _widen(value, target_type), state)
 
     def _assign_element(
         self, target: nodes.ArrayRef, source: nodes.Expression, state: State
@@ -211,7 +204,7 @@ class Evaluator:
         array = self._array(target, state)
         index = self._element_index(target, array, state)
         value = _widen(cast(DefinedValue, self.evaluate(source, state)), array.element_type)
-        state.set(target.name, array.with_element(index, value))
+        self._write_binding(target.name, array.with_element(index, value), state)
 
     def evaluate(self, expression: nodes.Expression, state: State) -> RuntimeValue:
         """Valor da expressão no estado; lança ``RuntimeCliteError`` no primeiro erro."""
@@ -249,23 +242,32 @@ class Evaluator:
                 raise NotImplementedError("expressão OO ainda não é executável")
 
     def _variable(self, node: nodes.VarRef, state: State) -> RuntimeValue:
-        if self._frame is not None:
-            if node.name in self._frame.bindings:
-                value = self._frame.bindings[node.name]
-            elif self._frame.this is not None:
-                value = self._frame.this.fields[node.name]
-                if isinstance(value, Undef):
-                    raise _error(node, f"campo '{node.name}' usado sem valor (undef)", ERROR_CODE_UNDEFINED_FIELD)
-            else:
-                raise _error(node, f"variável '{node.name}' não declarada")
-        else:
-            value = state.get(node.name)
+        value = self._read_binding(node.name, state)
         if isinstance(value, ArrayValue):
             raise _error(node, f"array '{node.name}' exige índice (expressão não checada)")
         if isinstance(value, Undef):
+            if self._frame is not None and node.name not in self._frame.bindings:
+                raise _error(node, f"campo '{node.name}' usado sem valor (undef)", ERROR_CODE_UNDEFINED_FIELD)
             message = f"variável '{node.name}' usada sem valor (undef)"
             raise _error(node, message, ERROR_CODE_UNDEFINED)
         return value
+
+    def _read_binding(self, name: str, state: State) -> Value:
+        if self._frame is None:
+            return state.get(name)
+        if name in self._frame.bindings:
+            return self._frame.bindings[name]
+        assert self._frame.this is not None
+        return self._frame.this.fields[name]
+
+    def _write_binding(self, name: str, value: Value, state: State) -> None:
+        if self._frame is None:
+            state.set(name, value)
+        elif name in self._frame.bindings:
+            self._frame.bindings[name] = value
+        else:
+            assert self._frame.this is not None
+            self._frame.this.fields[name] = value
 
     def _object(self, value: Value, node: Any) -> ObjectValue:
         if isinstance(value, Undef):
@@ -404,7 +406,7 @@ class Evaluator:
 
     def _array(self, node: nodes.ArrayRef, state: State) -> ArrayValue:
         """Valor do array; o checker garante que o nome é um ``ArrayDecl``."""
-        value = state.get(node.name)
+        value = self._read_binding(node.name, state)
         if not isinstance(value, ArrayValue):
             raise _error(node, f"'{node.name}' não é array (expressão não checada)")
         return value

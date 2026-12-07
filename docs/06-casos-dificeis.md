@@ -144,3 +144,4 @@ continuam aceitas conforme a matriz de revisão em [`docs/05-decisoes.md`](05-de
 | --- | --- | --- |
 | Ciclo com m?todo ou ancestral ausente | `E3102`, sem travar; preservar duplicidade independente em main | `tests/errors/test_hierarchy.py` |
 | Escopos de m?todos/construtores | Sem acesso a main; duplicidades E3002; campos impl?citos e this equivalentes | `tests/unit/semantic/test_oo_scopes.py` |
+| Arrays em m?todos/construtores e campos herdados | Resolver local/campo; manter E4001/E4003 e proibir arrays de objetos (E2001) | `tests/unit/interpreter/test_oo_arrays.py` |
