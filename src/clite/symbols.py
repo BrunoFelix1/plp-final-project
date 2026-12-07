@@ -20,6 +20,7 @@ ERROR_CODE_CLASS_DUPLICATE = "E3101"
 ERROR_CODE_INHERITANCE_CYCLE = "E3102"
 ERROR_CODE_FIELD_DUPLICATE = "E3103"
 ERROR_CODE_METHOD_DUPLICATE = "E3104"
+ERROR_CODE_OVERRIDE = "E3105"
 ERROR_CODE_CONSTRUCTOR_DUPLICATE = "E3112"
 ERROR_CODE_CONSTRUCTOR_NAME = "E3111"
 
@@ -89,6 +90,9 @@ class ClassTable:
             constructor: ConstructorInfo | None = None
             for member in declaration.members:
                 if isinstance(member, nodes.FieldDecl):
+                    if member.name in methods:
+                        raise SemanticError(member.line, member.column,
+                            f"nome '{member.name}' colide com método", ERROR_CODE_FIELD_DUPLICATE)
                     if member.name in fields:
                         raise SemanticError(
                             member.line, member.column,
@@ -97,6 +101,9 @@ class ClassTable:
                         )
                     fields[member.name] = member
                 elif isinstance(member, nodes.MethodDecl):
+                    if member.name in fields:
+                        raise SemanticError(member.line, member.column,
+                            f"nome '{member.name}' colide com campo", ERROR_CODE_METHOD_DUPLICATE)
                     if member.name in methods:
                         raise SemanticError(
                             member.line, member.column,
@@ -175,6 +182,39 @@ class ClassTable:
     def all_fields(self, name: str) -> tuple[nodes.FieldDecl, ...]:
         """Lista campos herdados e próprios, sem permitir ocultação."""
         return self.inherited_fields(name) + tuple(self.lookup(name).fields.values())
+
+    def field(self, class_name: str, member: str) -> nodes.FieldDecl | None:
+        """Resolve campo no tipo estático e em seus ancestrais."""
+        info = self.lookup(class_name)
+        if member in info.fields:
+            return info.fields[member]
+        for ancestor in self.ancestors(class_name):
+            if member in ancestor.fields:
+                return ancestor.fields[member]
+        return None
+
+    def method(self, class_name: str, member: str) -> MethodInfo | None:
+        """Resolve método no tipo estático e em seus ancestrais."""
+        info = self.lookup(class_name)
+        if member in info.methods:
+            return info.methods[member]
+        for ancestor in self.ancestors(class_name):
+            if member in ancestor.methods:
+                return ancestor.methods[member]
+        return None
+
+    def is_subtype(self, source: str, target: str) -> bool:
+        """Retorna se `source` é `target` ou uma subclasse transitiva."""
+        if source == target:
+            return True
+        if source not in self._classes or target not in self._classes:
+            return False
+        current = self._classes[source].ancestor
+        while current is not None:
+            if current == target:
+                return True
+            current = self._classes[current].ancestor
+        return False
 
     def _validate_ancestry(self, name: str, visiting: set[str]) -> None:
         if name in visiting:
