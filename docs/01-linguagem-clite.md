@@ -418,3 +418,11 @@ Arrays locais de m?todos/construtores e campos primitivos s?o acessados pelo
 nome simples (`v[i]`) no respectivo ambiente. Campos-array n?o s?o valores
 escalares (`obj.v` ? E3009); `obj.v[i]` n?o pertence ? gram?tica. Declaradores
 de array com tipo de classe s?o rejeitados pelo parser com `E2001`.
+
+### Contratos de chamadas consolidados
+
+`int ? float` e `char ? int` s?o aplicados em argumentos e retornos atribu?veis.
+Override exige igualdade dos retornos primitivos/void; covari?ncia somente
+entre classes. Tipo de classe inexistente ? `E3117`; chamada `void` usada como
+valor ? `E3118` (como comando, ? v?lida). Relacionais aceitam apenas primitivos.
+`return;` encerra main normalmente; `return valor;` em main ? `E3110`.

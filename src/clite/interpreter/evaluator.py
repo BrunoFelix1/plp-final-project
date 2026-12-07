@@ -113,8 +113,12 @@ class Evaluator:
         self._classes = ClassTable()
         self._classes.collect(program.classes)
         state = State.initial(program.declarations)
-        for command in program.commands:
-            self.execute(command, state)
+        try:
+            for command in program.commands:
+                self.execute(command, state)
+        except _ReturnSignalError:
+            # O checker permite somente return vazio em main.
+            pass
         return state
 
     def execute(self, command: nodes.Command, state: State) -> None:
@@ -304,7 +308,7 @@ class Evaluator:
         state: State,
     ) -> None:
         bindings: dict[str, Value] = {
-            parameter.name: value
+            parameter.name: _widen(value, parameter.type)
             for parameter, value in zip(constructor.declaration.parameters, arguments, strict=True)
         }
         bindings.update(
@@ -365,7 +369,7 @@ class Evaluator:
         method = self._method(receiver.class_name, node.name, node)
         arguments = [self.evaluate(argument, state) for argument in node.arguments]
         bindings: dict[str, Value] = {
-            declaration.name: value
+            declaration.name: _widen(value, declaration.type)
             for declaration, value in zip(method.declaration.parameters, arguments, strict=True)
         }
         bindings.update(
@@ -382,7 +386,7 @@ class Evaluator:
                     self.execute(command, state)
             except _ReturnSignalError as returned:
                 if returned.value is not None:
-                    return cast(RuntimeValue, returned.value)
+                    return _widen(cast(RuntimeValue, returned.value), method.return_type)
                 return IntValue(VOID_CALL_RESULT)
         finally:
             self._frame = previous
@@ -504,7 +508,7 @@ def _initial_runtime_value(declaration: nodes.Declaration) -> Value:
     return Undef(cast(nodes.CliteType, declaration.type))
 
 
-def _widen(value: DefinedValue, target: nodes.CliteType) -> DefinedValue:
+def _widen(value: RuntimeValue, target: nodes.TypeName) -> RuntimeValue:
     """Alargamento da atribuição (D-19): ``float ← int`` e ``int ← char``."""
     match target, value:
         case "float", IntValue(value=number):
