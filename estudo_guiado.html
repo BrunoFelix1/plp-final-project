@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CLite · jornada de aprendizado em 2 horas</title>
+<style>
+:root{color-scheme:light;--primary:#4338ca;--strong:#312e81;--soft:#eef0ff;--bg:#f6f7fb;--card:#fff;--text:#1b2033;--muted:#626b82;--border:#e2e6f0;--ok:#1e9e63;--oksoft:#e9f8f0;--code:#eef1f8}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--primary:#a5b4fc;--strong:#e0e7ff;--soft:#232a4d;--bg:#0e1220;--card:#161b2c;--text:#e6e9f4;--muted:#9aa4bc;--border:#2a3350;--ok:#5ad39a;--oksoft:#12301f;--code:#1e2540}}
+*{box-sizing:border-box}html{scroll-padding-top:92px}body{margin:0;padding:0 16px 64px;background:var(--bg);color:var(--text);font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}.wrap{max-width:920px;margin:auto}a{color:var(--primary);text-underline-offset:2px}button,input,textarea{font:inherit}button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--primary);outline-offset:2px;border-radius:4px}
+header{position:sticky;top:0;z-index:4;background:var(--bg);padding:17px 0 12px;border-bottom:1px solid var(--border);margin-bottom:22px}.eyebrow{text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-size:12px;font-weight:700}h1{color:var(--strong);font-size:28px;line-height:1.15;margin:5px 0 9px}.lede{color:var(--muted);max-width:76ch;margin:0 0 16px}.bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.meter{height:9px;flex:1 1 250px;background:var(--soft);border:1px solid var(--border);border-radius:99px;overflow:hidden}.meter i{display:block;width:0;height:100%;background:var(--ok);transition:width .25s}.count{font-weight:700;white-space:nowrap}.sync{color:var(--muted);font-size:12px}.agenda{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}.pill{background:var(--soft);color:var(--strong);border-radius:99px;padding:3px 10px;font-size:12px;font-weight:700}
+section{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px 18px 9px;margin-bottom:17px}h2{font-size:20px;color:var(--strong);margin:0 0 4px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}.time{margin-left:auto;color:var(--muted);font-size:12px}.role{color:var(--muted);font-size:13px;margin:4px 0 13px}.callout{background:var(--soft);border-left:4px solid var(--primary);padding:10px 12px;border-radius:8px;color:var(--muted);margin:9px 0 13px}.callout.ok{background:var(--oksoft);border-left-color:var(--ok)}code{background:var(--code);border:1px solid var(--border);border-radius:5px;padding:1px 5px;font:12.5px ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere}.cmd{display:inline-flex;align-items:center;gap:6px;background:var(--code);border:1px solid var(--border);border-radius:7px;padding:4px 7px;margin:2px 0}.cmd code{border:0;background:transparent;padding:0}.copy{border:1px solid var(--border);background:var(--card);color:var(--muted);border-radius:5px;padding:1px 6px;font-size:11px;cursor:pointer}ol.steps{list-style:none;padding:0;margin:0}li{border-top:1px solid var(--border);padding:11px 0}li:first-child{border-top:0}.step{display:flex;align-items:flex-start;gap:10px}.step input{width:19px;height:19px;margin-top:3px;accent-color:var(--ok);flex:none}.body{flex:1;min-width:0}.do{display:block;font-weight:650}.see{color:var(--muted);font-size:13px;margin-top:3px}.see b{color:var(--ok)}li.checked .do{text-decoration:line-through;color:var(--muted)}li.checked .see{opacity:.7}.note{border:1px solid var(--border);background:var(--card);color:var(--muted);border-radius:6px;padding:3px 7px;font-size:11px;cursor:pointer;white-space:nowrap}.note.has{color:var(--ok);border-color:var(--ok)}textarea{display:block;width:100%;min-height:58px;margin-top:7px;border:1px solid var(--border);background:var(--bg);color:var(--text);border-radius:7px;padding:7px 9px;resize:vertical;font-size:13px}.foot{display:flex;gap:10px;flex-wrap:wrap;align-items:center;border-top:1px solid var(--border);padding-top:12px;margin-top:8px}.danger{color:#b42336;border:1px solid currentColor;background:var(--card);border-radius:7px;padding:5px 10px;cursor:pointer}table{width:100%;border-collapse:collapse;font-size:13px;margin:8px 0 13px}th,td{text-align:left;vertical-align:top;padding:6px 8px;border-bottom:1px solid var(--border)}th{color:var(--muted);font-size:11px;text-transform:uppercase}ul{color:var(--muted)}li b{color:var(--text)}.questions{background:var(--code);border:1px solid var(--border);border-radius:8px;padding:11px 14px}.questions li{border:0;padding:4px 0}.small{font-size:12.5px;color:var(--muted)}
+@media print{header{position:static}.note,.copy,textarea,.foot{display:none!important}body{background:#fff}section{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="eyebrow">Projeto CLite · Paradigmas de Linguagens de Programação</div>
+  <h1>Jornada: do caractere à linguagem executável</h1>
+  <p class="lede">Um roteiro prático de até <b>2 horas</b> para compreender como uma linguagem é projetada, analisada e executada. Use o código e os testes do projeto como laboratório; não leia passivamente.</p>
+  <div class="bar"><div class="meter" role="progressbar" aria-label="Progresso da jornada" aria-valuemin="0"><i id="fill"></i></div><span class="count" id="count">0 de 0 passos</span><span class="sync" id="sync">Salvando neste navegador</span></div>
+  <div class="agenda"><span class="pill">120 min</span><span class="pill">8 etapas</span><span class="pill">Python + pytest</span><span class="pill">marque e anote</span></div>
+</header>
+
+<section>
+  <h2>Antes de começar <span class="time">5 min</span></h2>
+  <div class="callout"><b>Objetivo:</b> ao final, você deverá conseguir explicar o pipeline lexer → parser → AST → semântica → interpretador e apontar onde cada decisão aparece no código e nos testes.</div>
+  <ul>
+    <li>Abra o repositório e um terminal na raiz.</li>
+    <li>Tenha Python 3.12+, <code>uv</code> e Git disponíveis.</li>
+    <li>Se puder, abra também <a href="https://github.com/BrunoFelix1/plp-final-project" target="_blank" rel="noopener">o repositório no GitHub</a>.</li>
+    <li>Não tente decorar tudo: registre dúvidas nas anotações dos passos.</li>
+  </ul>
+  <ol class="steps" data-scene="prep"></ol>
+</section>
+
+<div id="scenes"></div>
+
+<section>
+  <h2>Fechamento: explique sem consultar <span class="time">10 min</span></h2>
+  <div class="callout ok">Se você responder às perguntas abaixo, compreendeu o caminho essencial. Uma resposta incompleta vira uma boa pauta de estudo.</div>
+  <ol class="steps" data-scene="end"></ol>
+  <div class="foot"><span class="sync">Progresso e anotações ficam neste navegador.</span><button class="danger" id="reset" type="button">Desmarcar tudo</button></div>
+</section>
+
+<p class="small">Jornada criada para o projeto CLite · documentos de referência: <a href="https://github.com/BrunoFelix1/plp-final-project/tree/main/docs" target="_blank" rel="noopener">docs/</a>, <a href="https://github.com/BrunoFelix1/plp-final-project/blob/main/AGENTS.md" target="_blank" rel="noopener">AGENTS.md</a> e <a href="https://github.com/BrunoFelix1/plp-final-project/tree/main/tests" target="_blank" rel="noopener">tests/</a>.</p>
+</div>
+
+<script>
+const GUIDE={
+  key:"clite-jornada-sprint4-v1",
+  scenes:[
+    {id:"prep",title:"Preparação",role:"ambiente",minutes:5,steps:[
+      ["p1",`Rode <span class="cmd"><code>uv sync</code><button class="copy" data-copy="uv sync" type="button">copiar</button></span>.`,"O ambiente é sincronizado e as ferramentas de desenvolvimento ficam disponíveis.",false],
+      ["p2",`Rode <span class="cmd"><code>make check</code><button class="copy" data-copy="make check" type="button">copiar</button></span>.`,"Você tem um baseline: lint, tipos e testes verdes antes de estudar o código.",false]
+    ]},
+    {id:"s1",title:"1 · A pergunta: o que é uma linguagem?",role:"conceito e arquitetura · 10 min",minutes:10,steps:[
+      ["s1a",`Leia o <a href="https://github.com/BrunoFelix1/plp-final-project/blob/main/README.md" target="_blank" rel="noopener">README</a> e <a href="https://github.com/BrunoFelix1/plp-final-project/blob/main/docs/03-arquitetura-frontend.md" target="_blank" rel="noopener">docs/03</a>. Desenhe no papel o pipeline do projeto.`,"Você identifica as entradas e saídas: texto, tokens, AST, diagnósticos, estado e saída.",false],
+      ["s1b",`Abra <code>src/clite/</code> e associe cada pacote a uma fase: <code>lexer/</code>, <code>parser/</code>, <code>ast/</code>, <code>semantic/</code> e <code>interpreter/</code>.`,"Você consegue responder “onde eu procuraria um bug de tipo?” sem abrir todos os arquivos.",false],
+      ["s1c",`Leia <a href="https://github.com/BrunoFelix1/plp-final-project/blob/main/docs/01-linguagem-clite.md" target="_blank" rel="noopener">docs/01</a> §§1–2.`,"Você distingue sintaxe léxica, concreta, abstrata, tipos e semântica.",false],
+      ["s1d","Explique em voz alta: por que o projeto interpreta a AST em Python em vez de gerar código de máquina?","A resposta menciona o objetivo didático, a separação de fases e a execução direta da árvore.",false]
+    ]},
+    {id:"s2",title:"2 · Do caractere ao token",role:"lexer · 15 min",minutes:15,steps:[
+      ["s2a",`Leia <a href="https://github.com/BrunoFelix1/plp-final-project/blob/main/docs/01-linguagem-clite.md#43-regras-de-reconhecimento" target="_blank" rel="noopener">docs/01 §4.3–§4.4</a>.`,"Você entende maior casamento, lookahead, comentários, palavras reservadas e posição linha/coluna.",false],
+      ["s2b",`Abra <code>src/clite/lexer/keywords.py</code> e <code>src/clite/lexer/lexer.py</code>. Encontre <code>KEYWORDS</code>, <code>_peek_next</code> e <code>_scan_symbol</code>.`,"A implementação conecta a tabela de palavras ao reconhecimento de tokens e aos operadores compostos.",false],
+      ["s2c",`Execute <span class="cmd"><code>uv run clite tokens examples/lexico/basico.clite</code><button class="copy" data-copy="uv run clite tokens examples/lexico/basico.clite" type="button">copiar</button></span>.`,"A saída mostra TAG, lexema, linha e coluna; compare com <code>tests/golden/lexer/</code>.",false],
+      ["s2d","Faça uma previsão antes de executar: qual token resulta de whilea, e por que <= não pode virar < seguido de =?","Você usa os termos lexema, token e maior casamento, não apenas “o lexer sabe”.",false],
+      ["s2e",`Leia <code>tests/unit/lexer/test_properties.py</code> e <code>test_cases_dificeis.py</code>.`,"Você percebe que propriedades e casos de borda protegem contra uma implementação que só funciona nos exemplos felizes.",false]
+    ]},
+    {id:"s3",title:"3 · Tokens viram uma AST",role:"parser e sintaxe abstrata · 15 min",minutes:15,steps:[
+      ["s3a",`Leia <a href="https://github.com/BrunoFelix1/plp-final-project/blob/main/docs/01-linguagem-clite.md#3-gramtica-concreta-gclite" target="_blank" rel="noopener">docs/01 §3</a> e §5.`,"Você relaciona uma produção EBNF a um método do parser e entende precedência/associatividade.",false],
+      ["s3b",`Abra <code>src/clite/parser/parser.py</code>. Localize <code>parse_expression</code>, <code>parse_equality</code>, <code>parse_relational</code> e <code>parse_primary</code>.`,"Você vê a gramática descendente recursiva codificada como uma cadeia de funções.",false],
+      ["s3c",`Abra <code>src/clite/ast/nodes.py</code> e compare <code>Binary</code>, <code>Assign</code>, <code>If</code> e <code>Program</code>.`,"A AST não guarda pontuação desnecessária; ela guarda dados imutáveis para as fases seguintes.",false],
+      ["s3d",`Execute <span class="cmd"><code>uv run clite parse examples/nucleo/ola.clite</code><button class="copy" data-copy="uv run clite parse examples/nucleo/ola.clite" type="button">copiar</button></span>.`,"A árvore exibida permite conferir se o parser entendeu a estrutura, não apenas se terminou sem erro.",false],
+      ["s3e","Observe um teste de erro em parser. O que muda quando a entrada é a&lt;b&lt;c?","O parser rejeita relacionais não associativos com código e posição, em vez de construir uma árvore silenciosamente errada.",false]
+    ]},
+    {id:"s4",title:"4 · Antes de executar: nomes e tipos",role:"semântica · 15 min",minutes:15,steps:[
+      ["s4a",`Leia <a href="https://github.com/BrunoFelix1/plp-final-project/blob/main/docs/01-linguagem-clite.md#7-sistema-de-tipos-resumo-das-regras-a1a6" target="_blank" rel="noopener">docs/01 §7</a> e <code>src/clite/semantic/checker.py</code>.`,"Você diferencia erro sintático de erro semântico e entende por que o checker roda antes do evaluator.",false],
+      ["s4b",`Abra <code>src/clite/symbols.py</code>. Encontre <code>SymbolTable</code> e veja como uma declaração vira uma associação nome → tipo.`,"A tabela de símbolos resolve nomes; ela não executa comandos.",false],
+      ["s4c",`Rode <span class="cmd"><code>uv run pytest tests/errors -q</code><button class="copy" data-copy="uv run pytest tests/errors -q" type="button">copiar</button></span>.`,"Os testes de erro verificam código, linha, coluna e mensagem — o diagnóstico é parte do contrato da linguagem.",false],
+      ["s4d","Explique por que float recebe int na atribuição, mas uma expressão que mistura int e float pode exigir conversão explícita.","Você consegue apontar a regra em docs/01 e o teste que a comprova.",false]
+    ]},
+    {id:"s5",title:"5 · A semântica vira estado",role:"interpretador e testes · 15 min",minutes:15,steps:[
+      ["s5a",`Abra <code>src/clite/values.py</code> e <code>src/clite/interpreter/evaluator.py</code>.`,"Você encontra estado, undef, arrays, avaliação de expressões e execução de comandos.",false],
+      ["s5b",`Execute <span class="cmd"><code>uv run pytest tests/unit/interpreter -q</code><button class="copy" data-copy="uv run pytest tests/unit/interpreter -q" type="button">copiar</button></span>.`,"Os testes observam valores, estado final, arrays, curto-circuito e erros de execução.",false],
+      ["s5c",`Leia <code>tests/conformance/construtores.clite</code> e seu arquivo <code>.out</code>.`,"Um programa completo prova comportamento integrado; não basta a função retornar sem exceção.",false],
+      ["s5d","Descreva a ordem de uma atribuição a array: índice, faixa, fonte e gravação.","Você relaciona a ordem com a possibilidade de preservar o estado quando a expressão-fonte falha.",false],
+      ["s5e",`Rode <span class="cmd"><code>make check</code><button class="copy" data-copy="make check" type="button">copiar</button></span>.`,"O mesmo gate combina estilo, tipos e regressão comportamental.",false]
+    ]},
+    {id:"s6",title:"6 · Como a linguagem cresce para OO",role:"classes, herança e construtores · 15 min",minutes:15,steps:[
+      ["s6a",`Leia <a href="https://github.com/BrunoFelix1/plp-final-project/blob/main/docs/02-extensao-oo.md" target="_blank" rel="noopener">docs/02</a> §§1–2.`,"Você entende que a v2 é um delta da v1 e reconhece classes, campos, métodos, construtores, new, this e chamadas.",false],
+      ["s6b",`Leia D-24 em <a href="https://github.com/BrunoFelix1/plp-final-project/blob/main/docs/05-decisoes.md" target="_blank" rel="noopener">docs/05</a>.`,"Você explica o contrato: um construtor por classe, new C(args), super() implícito sem argumentos e sem overload/override.",false],
+      ["s6c",`Abra <code>src/clite/ast/nodes.py</code>, <code>src/clite/symbols.py</code> e <code>src/clite/interpreter/evaluator.py</code> nas estruturas OO.`,"A viagem da construção é visível: AST → ConstructorInfo → objeto/frames → estado.",false],
+      ["s6d",`Execute <span class="cmd"><code>uv run clite run examples/oo/construtores.clite</code><button class="copy" data-copy="uv run clite run examples/oo/construtores.clite" type="button">copiar</button></span>.`,"O estado produzido mostra que a superclasse e o construtor da classe concreta participaram da inicialização.",false],
+      ["s6e","Compare o contrato com o código: existe uma construção documentada que ainda não está implementada?","Você identifica a diferença entre desenho-alvo em docs/02 e gramática executável em docs/01.",false]
+    ]},
+    {id:"s7",title:"7 · Teste como especificação e SDD",role:"qualidade e processo · 10 min",minutes:10,steps:[
+      ["s7a",`Leia <code>tests/unit/lexer/test_properties.py</code>, <code>tests/errors/test_diagnostics.py</code> e <code>tests/conformance/test_programs.py</code>.`,"Você vê três níveis de prova: invariantes, diagnósticos e programas completos.",false],
+      ["s7b",`Leia <a href="https://github.com/BrunoFelix1/plp-final-project/blob/main/docs/04-plano-de-aprendizado.md" target="_blank" rel="noopener">docs/04 §1 e §5</a>.`,"Você conhece o ciclo ler → explicar → testar → implementar → quebrar de propósito → registrar aprendizado.",false],
+      ["s7c",`Abra uma spec em <code>specs/</code> e compare <code>spec.md</code>, <code>plan.md</code> e <code>tasks.md</code>.`,"Você entende que uma feature rastreável liga requisito, decisão, arquivo e comando de verificação.",false],
+      ["s7d","Escolha um teste e imagine uma mutação: remova maior casamento, aceite um tipo errado ou pule a inicialização do construtor.","O teste ideal falha por comportamento incorreto, não apenas por uma exceção acidental.",false]
+    ]},
+    {id:"s8",title:"8 · Mini-projeto de encerramento",role:"síntese · 15 min",minutes:15,steps:[
+      ["s8a","Escolha uma construção: uma expressão, um array, uma classe ou um construtor.","Você delimita uma pergunta pequena, como “qual estado deve existir depois de new C(4)?”",false],
+      ["s8b","Aponte a produção da gramática, o nó AST, a regra semântica, a execução e o teste correspondente.","Você produz um mapa de cinco pontos, mesmo que alguns pertençam a tickets diferentes.",false],
+      ["s8c","Escreva um caso válido e um caso inválido, incluindo o diagnóstico esperado.","O caso inválido contém código, linha, coluna e uma mensagem que ajuda o aluno a localizar o erro.",false],
+      ["s8d","Explique em três frases o que o professor quis dizer com “não confiem em testes gerados por LLM”.","Você fala de oráculo observável, falso positivo, mutação e revisão humana.",false]
+    ]},
+    {id:"end",title:"Fechamento",role:"recall ativo",minutes:0,steps:[
+      ["e1","Sem consultar: quais são as cinco fronteiras do projeto?","Lexer, parser, AST, semântica e interpretador — com a tabela de símbolos sustentando resolução/tipos.",false],
+      ["e2","Qual a diferença entre lexema, token, AST e estado?","Texto reconhecido, categoria, representação estrutural e valores durante a execução.",false],
+      ["e3","Por que docs/01 e docs/02 não são a mesma coisa?","docs/01 é o que o parser aceita; docs/02 é o desenho-alvo da v2.",false],
+      ["e4","Qual é o contrato do construtor mínimo?","Um por classe, nome da classe, new C(args), super() implícito sem argumentos e sem overload/override.",false],
+      ["e5","Qual foi a maior dúvida e qual arquivo/teste você consultaria depois?","A dúvida termina com um próximo passo concreto.",false]
+    ]}
+  ]
+};
+const all=GUIDE.scenes.flatMap(scene=>scene.steps.map(step=>step[0]));
+let state={done:{},notes:{}};
+try{state=Object.assign(state,JSON.parse(localStorage.getItem(GUIDE.key)||"{}"));}catch(_){ }
+const esc=value=>String(value).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+function save(){try{localStorage.setItem(GUIDE.key,JSON.stringify(state));document.getElementById("sync").textContent="Salvo neste navegador";}catch(_){document.getElementById("sync").textContent="Não foi possível salvar";}}
+function stepHTML(step){const[id,action,expected]=step;const done=!!state.done[id],note=state.notes[id]||"";return `<li class="${done?"checked":""}" data-id="${id}"><div class="step"><input type="checkbox" id="cb-${id}" ${done?"checked":""} aria-describedby="see-${id}"><div class="body"><label class="do" for="cb-${id}">${action}</label><div class="see" id="see-${id}">${expected}</div></div><button class="note ${note?"has":""}" data-note="${id}" type="button">${note?"Anotação registrada":"Anotar"}</button></div><textarea data-text="${id}" aria-label="Anotação do passo ${id}" placeholder="O que você entendeu ou o que ficou diferente?" ${note?"":"hidden"}>${esc(note)}</textarea></li>`;}
+function render(){const prep=GUIDE.scenes.find(scene=>scene.id==="prep"),end=GUIDE.scenes.find(scene=>scene.id==="end");document.querySelector('[data-scene="prep"]').innerHTML=prep.steps.map(stepHTML).join("");document.querySelector('[data-scene="end"]').innerHTML=end.steps.map(stepHTML).join("");document.getElementById("scenes").innerHTML=GUIDE.scenes.filter(scene=>scene.id!=="prep"&&scene.id!=="end").map(scene=>`<section><h2><span class="scene-n">${scene.title}</span><span class="time">${scene.minutes} min</span></h2><div class="role">${scene.role}</div><ol class="steps" data-scene="${scene.id}">${scene.steps.map(stepHTML).join("")}</ol></section>`).join("");refresh();}
+function refresh(){const done=all.filter(id=>state.done[id]).length,pct=all.length?done*100/all.length:0;document.getElementById("count").textContent=`${done} de ${all.length} passos`;document.getElementById("fill").style.width=`${pct}%`;const meter=document.querySelector(".meter");meter.setAttribute("aria-valuemax",all.length);meter.setAttribute("aria-valuenow",done);}
+document.addEventListener("change",event=>{const box=event.target.closest('input[type="checkbox"]');if(!box)return;const id=box.id.slice(3);if(box.checked)state.done[id]=true;else delete state.done[id];box.closest("li").classList.toggle("checked",box.checked);refresh();save();});
+document.addEventListener("click",event=>{const copy=event.target.closest("[data-copy]");if(copy){navigator.clipboard?.writeText(copy.dataset.copy);copy.textContent="copiado";setTimeout(()=>copy.textContent="copiar",900);}const note=event.target.closest("[data-note]");if(note){const text=document.querySelector(`[data-text="${note.dataset.note}"]`);text.hidden=!text.hidden;if(!text.hidden)text.focus();}});
+document.addEventListener("input",event=>{const text=event.target.closest("[data-text]");if(!text)return;const id=text.dataset.text,value=text.value;if(value.trim())state.notes[id]=value;else delete state.notes[id];const button=document.querySelector(`[data-note="${id}"]`);button.classList.toggle("has",!!value.trim());button.textContent=value.trim()?"Anotação registrada":"Anotar";save();});
+document.getElementById("reset").addEventListener("click",()=>{if(confirm("Apagar marcações e anotações desta jornada?")){state={done:{},notes:{}};render();save();}});render();
+</script>
+</body>
+</html>
