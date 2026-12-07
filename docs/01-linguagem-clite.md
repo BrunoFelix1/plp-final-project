@@ -310,8 +310,10 @@ as variáveis do programa pertencem ao mesmo mapa de tipos (Apêndice A.3). Essa
 - Objetos têm identidade: atribuir uma referência copia o alias, e uma escrita
   em campo é observável por todos os aliases.
 - Métodos executam em um frame com parâmetros, locais e `this`. `return` encerra
-  a chamada; método não-`void` que chega ao fim produz `E4103`. A resolução é
-  estática na classe do objeto (sem despacho dinâmico).
+  a chamada; método não-`void` que chega ao fim produz `E4103`. A chamada usa a
+  classe dinâmica da instância: o override mais específico vence e, se ausente,
+  a busca sobe pelos ancestrais. Um upcast não altera a instância; chamar método
+  em objeto `undef` produz `E4101`.
 
 ## 9. O que o núcleo **não** tem
 
