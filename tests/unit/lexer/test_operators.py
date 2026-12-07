@@ -12,7 +12,7 @@ SECOND_COLUMN = 2
 THIRD_COLUMN = 3
 FOURTH_COLUMN = 4
 OPERATOR_COUNT = 17
-PUNCTUATION_COUNT = 6
+PUNCTUATION_COUNT = 7
 
 # Os 23 lexemas de docs/01 §4.2, escritos à mão para não depender da tabela testada.
 EXPECTED_LEXEMES = [
@@ -39,6 +39,7 @@ EXPECTED_LEXEMES = [
     ("}", Tag.RBRACE),
     ("(", Tag.LPAREN),
     (")", Tag.RPAREN),
+    (".", Tag.DOT),
 ]
 
 
@@ -154,7 +155,7 @@ def test_triple_symbol_is_composite_then_e1002(source: str, composite: Tag) -> N
     assert (info.value.line, info.value.column) == (1, THIRD_COLUMN)
 
 
-@pytest.mark.parametrize("source", ["@", "#", "."])
+@pytest.mark.parametrize("source", ["@", "#"])
 def test_other_unknown_characters_keep_e1001(source: str) -> None:
     with pytest.raises(LexicalError) as info:
         Lexer(source).scan()
