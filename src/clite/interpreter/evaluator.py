@@ -14,6 +14,7 @@ from typing import Any, cast
 
 from clite.ast import nodes
 from clite.errors import RuntimeCliteError
+from clite.interpreter.formatting import format_value
 from clite.symbols import ClassTable, ConstructorInfo, MethodInfo
 from clite.values import (
     ArrayValue,
@@ -166,10 +167,7 @@ class Evaluator:
                 # ================================================= #
                 # Booleanos em CLite sao exibidos em minusculas.
                 # ================================================= #
-                if isinstance(value, BoolValue):
-                    print(str(value.value).lower())
-                else:
-                    print(cast(DefinedValue, value).value)
+                print(format_value(value))
 
             case _:
                 raise NotImplementedError("comando não executável")
